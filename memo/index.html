@@ -99,9 +99,9 @@ body[data-view="list"] .app{padding-bottom:calc(env(safe-area-inset-bottom) + 24
 }
 .snd .e{font-size:13px;line-height:1}
 .snd.on{
-  color:#5d3243;
-  background:linear-gradient(180deg,#fff 0%,#ffd3e4 100%);
-  box-shadow:inset 0 1px 0 #fff, inset 0 0 0 1.5px #ffa8c8, 0 3px 0 -1px #f090b4, 0 7px 12px -8px rgba(214,105,145,.6);
+  color:var(--ink);
+  background:linear-gradient(180deg,#fff 0%,var(--paper2) 100%);
+  box-shadow:inset 0 1px 0 #fff, inset 0 0 0 1.5px var(--acc), 0 3px 0 -1px var(--acc2), 0 7px 12px -8px rgba(214,105,145,.6);
   transform:translateY(-1px) scale(1.02)
 }
 
@@ -1302,7 +1302,11 @@ function applyThemeColor(hex){
     if(m) m.setAttribute('content', rgbCss(mixRgb(c, W, .86)));
   }catch(e){}
 }
-function applyAppTheme(){ applyThemeColor(themeHex()); }
+function applyAppTheme(){
+  applyThemeColor(themeHex());
+  /* 흰 키캡은 앱 테마 색을 따라가므로 함께 다시 칠한다 */
+  if(typeof KB_COLOR === 'string'){ try{ applyKbColor(KB_COLOR); }catch(e){} }
+}
 function loadAppTheme(){
   APP_THEME = {id:'milk', color:''};
   var raw = ls('memo_theme');
@@ -1386,12 +1390,13 @@ function applyKbColor(hex){
   var c = hexRgb(hex), W = [255,255,255], r = document.documentElement.style;
   var white = (hex || '').toLowerCase() === '#ffffff';
   if(white){
+    var a = hexRgb(themeHex());
     r.removeProperty('--keyA'); r.removeProperty('--keyB'); r.removeProperty('--keyC');
-    r.setProperty('--keyInk', '#5f2f42');
-    r.setProperty('--keyFnA', 'rgba(255,255,255,.50)');
-    r.setProperty('--keyFnB', 'rgba(255,206,227,.42)');
-    r.setProperty('--keyDown', 'rgba(255,206,227,.62)');
-    r.setProperty('--keyGlow', 'rgba(255,150,195,.55)');
+    r.setProperty('--keyInk', rgbCss(mixRgb(a, [45,22,34], .78)));
+    r.setProperty('--keyFnA', rgbCss(mixRgb(a, W, .60), .50));
+    r.setProperty('--keyFnB', rgbCss(mixRgb(a, W, .28), .44));
+    r.setProperty('--keyDown', rgbCss(mixRgb(a, W, .45), .62));
+    r.setProperty('--keyGlow', rgbCss(a, .55));
     return;
   }
   r.setProperty('--keyA', rgbCss(mixRgb(c, W, .72), .40));
