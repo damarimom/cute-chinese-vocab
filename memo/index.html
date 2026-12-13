@@ -764,6 +764,7 @@ body[data-kb="native"] .kb,body[data-kb="off"] .kb{display:none}
     <button class="iconbtn" id="backBtn" aria-label="목록으로" hidden>←</button>
     <div class="brand"><b>다이어리</b><span>ASMR DIARY</span></div>
     <button class="iconbtn" id="settingsBtn" aria-label="설정">⚙️</button>
+    <button class="modepill" id="modeBtn" aria-label="이 일기 수정하기" hidden>✏️ 수정</button>
     <button class="iconbtn" id="kbModeBtn" aria-label="기본 키보드 전환" hidden>⌨️</button>
     <button class="iconbtn" id="newBtn" aria-label="새 일기">＋</button>
     <button class="iconbtn" id="trashBtn" aria-label="일기 지우기" hidden>🗑</button>
@@ -787,6 +788,7 @@ body[data-kb="native"] .kb,body[data-kb="off"] .kb{display:none}
           <div class="paperbg" id="paperBg" aria-hidden="true"></div>
           <div class="caretbar" id="caretBar" aria-hidden="true"></div>
           <div class="tape"></div>
+          <button class="paperdel" id="paperDel" type="button" aria-label="이 일기 지우기">✕</button>
           <div class="kindrow" id="kindRow"></div>
           <input class="title" id="titleIn" maxlength="60" placeholder="제목 (없어도 괜찮아요)">
           <div class="meta">
@@ -817,6 +819,7 @@ body[data-kb="native"] .kb,body[data-kb="off"] .kb{display:none}
     <div class="bar" id="editBar">
       <button data-act="photo"><span class="i">📷</span>사진</button>
       <button data-act="sticker"><span class="i">🎀</span>스티커</button>
+      <button data-act="ink"><span class="i">🖍️</span>글씨색</button>
       <button data-act="paper"><span class="i">🗒️</span>속지</button>
       <button data-act="settings"><span class="i">⚙️</span>설정</button>
     </div>
@@ -1386,6 +1389,8 @@ var newBtn   = document.getElementById('newBtn');
 var newBtn2  = document.getElementById('newBtn2');
 var trashBtn = document.getElementById('trashBtn');
 var kbModeBtn= document.getElementById('kbModeBtn');
+var modeBtn  = document.getElementById('modeBtn');
+var paperDel = document.getElementById('paperDel');
 var paperEl  = document.getElementById('paper');
 var paperBg  = document.getElementById('paperBg');
 var caretBar = document.getElementById('caretBar');
@@ -1579,6 +1584,9 @@ function paintFilters(){
    ===================================================================== */
 function showList(){
   bodyEl.setAttribute('data-view','list');
+  editing = false;
+  if(modeBtn) modeBtn.hidden = true;
+  if(paperDel) paperDel.hidden = true;
   listView.classList.add('on');
   editView.classList.remove('on');
   backBtn.hidden = true;
@@ -1592,17 +1600,19 @@ function showList(){
   ctlOpen = false;
   if(photoCtl) photoCtl.classList.remove('on');
   renderList();
-  layoutDock();
+  applyMode();
 }
 function showEdit(){
   bodyEl.setAttribute('data-view','edit');
+  if(modeBtn) modeBtn.hidden = false;
+  if(paperDel) paperDel.hidden = false;
   listView.classList.remove('on');
   editView.classList.add('on');
   backBtn.hidden = false;
-  trashBtn.hidden = false;
+  trashBtn.hidden = !editing;
   kbModeBtn.hidden = false;
   newBtn.hidden = true;
-  layoutDock();
+  applyMode();
 }
 function renderList(){
   dropGuideMemos();
@@ -1685,8 +1695,9 @@ function startNew(){
   curFresh = true;
   selectedUid = null;
   kbReset();
+  editing = true;                 // 새 일기는 바로 수정 모드
+  kbShown = true;
   showEdit();
-  applyKbMode();
   renderEditor();
   setTimeout(function(){ focusField(titleIn); }, 180);
 }
@@ -1697,10 +1708,10 @@ function openMemo(id){
   curFresh = false;
   selectedUid = null;
   kbReset();
+  editing = false;                // 저장해 둔 일기는 읽기(보기) 모드로 열린다
+  kbShown = false;
   showEdit();
-  applyKbMode();
   renderEditor();
-  setTimeout(function(){ focusField(bodyIn); }, 180);
 }
 function renderEditor(){
   if(!cur) return;
@@ -2343,6 +2354,7 @@ function closeEditor(){
   }
   selectedUid = null;
   try{ document.activeElement.blur(); }catch(e){}
+  editing = false;
   showList();
 }
 
@@ -2424,6 +2436,7 @@ var KB = { tokens:[], start:-1, text:'', field:null, caret:-1, selA:-1, selB:-1,
 var kbLang = 'ko', kbShift = false, kbSym = false;
 var kbMode = 'custom';           // 'custom' | 'native'
 var kbShown = true;              // custom keyboard 펼침 여부
+var editing = false;             // false = 읽기(보기) 모드, true = 수정 모드
 
 var LAYOUT = {
   ko: [
@@ -2490,12 +2503,12 @@ function kbFieldNow(){
   return KB.field || bodyIn;
 }
 function kbReset(){ KB.tokens = []; KB.start = -1; KB.text = ''; }
-function setCaret(f, pos){
+function setCaret(f, pos, now){
   pos = Math.max(0, Math.min(pos, f.value.length));
   KB.caret = pos; KB.selA = pos; KB.selB = pos;
   KB.sup = Date.now() + 220;          // 내가 옮긴 동안의 selectionchange 무시
   try{ f.setSelectionRange(pos, pos); }catch(e){}
-  queueCaret();
+  if(now) drawCaretNow(); else queueCaret();
 }
 function readDomSel(f){
   try{
@@ -2517,6 +2530,7 @@ function kbAfterEdit(f){
   if(f === bodyIn){ cur.body = bodyIn.value; }
   else if(f === titleIn){ cur.title = titleIn.value; }
   queueSave();
+  drawCaretNow();               // 글자 바로 뒤에 커서를 즉시 붙인다
   queueLayout(true);
 }
 /* 선택 영역을 지운다 (전체 선택 후 ⌫/입력 모두 이 경로를 탄다) */
@@ -2599,11 +2613,15 @@ function focusField(f){
   kbReset();
   KB.caret = f.value.length; KB.selA = KB.caret; KB.selB = KB.caret;
   try{ f.focus(); }catch(e){}
-  setTimeout(function(){ setCaret(f, KB.caret); ensureVisible(f); queueCaret(); }, 120);
+  setCaret(f, KB.caret);
+  drawCaretNow();
+  ensureVisible(f);
+  queueCaret();                 // 포커스로 스크롤된 뒤 한 번 더 맞춘다
 }
 /* ---- 깜빡이는 커서 막대기 (readOnly textarea에는 시스템 캐럿이 없다) ---- */
-var caretQueued = false;
+var caretRAF = 0;
 var lastCaretField = null, lastCaretWidth = -1;
+var mirPrefix = '', mirNode = null, mirMark = null, caretSolidTimer = null;
 /* 글꼴·줄높이 등은 에디터를 열 때 한 번만 읽어 둔다 (타건마다 getComputedStyle 금지) */
 var csCache = { title:null, body:null };
 function clearStyleCache(){ csCache.title = null; csCache.body = null; }
@@ -2619,13 +2637,38 @@ function fieldStyle(f){
   return csCache[k];
 }
 function queueCaret(){
-  if(caretQueued) return;
-  caretQueued = true;
-  requestAnimationFrame(function(){ caretQueued = false; drawCaret(); });
+  if(caretRAF) return;
+  caretRAF = requestAnimationFrame(function(){ caretRAF = 0; drawCaret(); });
 }
-function hideCaret(){ try{ caretBar.classList.remove('on'); }catch(e){} }
+/* 타건·터치 직후엔 프레임을 기다리지 않고 바로 그린다 (커서가 한 박자 늦게 따라오던 원인) */
+function drawCaretNow(){
+  if(caretRAF){ cancelAnimationFrame(caretRAF); caretRAF = 0; }
+  drawCaret();
+}
+function hideCaret(){
+  try{ caretBar.classList.remove('on'); caretBar.classList.remove('solid'); }catch(e){}
+}
+/* 타자 치는 동안엔 깜빡임을 멈춰 늘 또렷하게, 손을 멈추면 다시 깜빡이게 */
+function caretKeepSolid(){
+  try{
+    caretBar.classList.add('solid');
+    clearTimeout(caretSolidTimer);
+    caretSolidTimer = setTimeout(function(){ try{ caretBar.classList.remove('solid'); }catch(e){} }, 700);
+  }catch(e){}
+}
+/* 미러 글자는 매번 통째로 다시 쓰지 않고 늘어난 만큼만 붙인다 (긴 일기에서도 타건이 가볍게) */
+function mirrorSet(txt){
+  if(mirNode && mirPrefix && txt.length > mirPrefix.length && txt.indexOf(mirPrefix) === 0){
+    try{ mirNode.appendData(txt.slice(mirPrefix.length)); }
+    catch(e){ caretMirror.textContent = txt; mirNode = caretMirror.firstChild; }
+  } else {
+    caretMirror.textContent = txt;
+    mirNode = caretMirror.firstChild;
+  }
+  mirPrefix = txt;
+}
 function drawCaret(){
-  if(!cur || kbMode !== 'custom' || !kbShown){ hideCaret(); return; }
+  if(!cur || kbMode !== 'custom' || !kbShown || !editing){ hideCaret(); return; }
   if(bodyEl.getAttribute('data-view') !== 'edit'){ hideCaret(); return; }
   var f = kbFieldNow();
   if(!f){ hideCaret(); return; }
@@ -2633,8 +2676,9 @@ function drawCaret(){
   if(!cs){ hideCaret(); return; }
   var pos = Math.max(0, Math.min(KB.caret < 0 ? f.value.length : KB.caret, f.value.length));
   var st = caretMirror.style;
-  if(lastCaretField !== f || lastCaretWidth !== (f.clientWidth || 0)){
-    st.width = (f.clientWidth || 0) + 'px';
+  var fw = f.clientWidth || 0;
+  if(lastCaretField !== f || lastCaretWidth !== fw){
+    st.width = fw + 'px';
     st.fontFamily = cs.fontFamily;
     st.fontSize = cs.fontSize;
     st.fontWeight = cs.fontWeight;
@@ -2643,21 +2687,21 @@ function drawCaret(){
     st.padding = cs.padding;
     st.boxSizing = 'border-box';
     lastCaretField = f;
-    lastCaretWidth = (f.clientWidth || 0);
+    lastCaretWidth = fw;
+    mirPrefix = ''; mirNode = null;          // 폭·글꼴이 바뀌면 미러를 새로 만든다
   }
-  caretMirror.textContent = f.value.slice(0, pos);
-  var mark = document.createElement('span');
-  mark.textContent = '|';
-  caretMirror.appendChild(mark);
-  var mx = mark.offsetLeft, my = mark.offsetTop, mh = mark.offsetHeight || parseInt(cs.lineHeight, 10) || 16;
+  if(!mirMark){ mirMark = document.createElement('span'); mirMark.textContent = '|'; }
+  var v = f.value;
+  mirrorSet(pos >= v.length ? v : v.slice(0, pos));
+  if(mirMark.parentNode !== caretMirror) caretMirror.appendChild(mirMark);
+  var mx = mirMark.offsetLeft, my = mirMark.offsetTop, mh = mirMark.offsetHeight || parseInt(cs.lineHeight, 10) || 16;
   var fr = f.getBoundingClientRect();
   var pr = paperEl.getBoundingClientRect();
-  var left = fr.left - pr.left + mx;
-  var top = fr.top - pr.top + my;
-  caretBar.style.left = Math.round(left) + 'px';
-  caretBar.style.top = Math.round(top) + 'px';
+  caretBar.style.left = Math.round(fr.left - pr.left + mx) + 'px';
+  caretBar.style.top = Math.round(fr.top - pr.top + my) + 'px';
   caretBar.style.height = Math.max(13, Math.round(mh)) + 'px';
   caretBar.classList.add('on');
+  caretKeepSolid();
 }
 window.addEventListener('scroll', function(){ queueCaret(); }, {passive:true});
 
@@ -2670,7 +2714,7 @@ function ensureVisible(f){
   }
 }
 
-/* ---- key events: pointerdown for the fastest possible response ---- */
+/* ---- key events: 두 엄지 동시 타건도 씹지 않게 touchstart에서 처리 ---- */
 var holdTimer = null, holdInt = null;
 function clearHold(){ clearTimeout(holdTimer); clearInterval(holdInt); holdTimer = null; holdInt = null; }
 function releaseKeys(){
@@ -2678,13 +2722,12 @@ function releaseKeys(){
   for(var i=0;i<ks.length;i++) ks[i].classList.remove('down');
   clearHold();
 }
-kbRows.addEventListener('pointerdown', function(e){
-  var b = e.target.closest ? e.target.closest('.key') : null;
+/* 키 하나를 누른 순간의 처리 — 터치·마우스·펜이 같은 경로를 쓴다 */
+function pressKey(b, x, y){
   if(!b) return;
-  e.preventDefault();
-  primeAudio();
+  if(!primed) primeAudio();            // 오디오 잠금 해제는 처음 한 번만
   var snd = b.getAttribute('data-snd') || 'tap';
-  playSound(snd);                         // 소리는 글자 입력보다 먼저, 즉시
+  playSound(snd);                      // 소리는 글자 입력보다 먼저, 즉시
   b.classList.add('down');
   var act = b.getAttribute('data-act');
   var ch = b.getAttribute('data-ch');
@@ -2693,22 +2736,53 @@ kbRows.addEventListener('pointerdown', function(e){
   if(act === 'lang'){ kbLang = kbLang === 'ko' ? 'en' : 'ko'; kbShift = false; buildKb(); return; }
   if(act === 'num'){ kbSym = !kbSym; kbShift = false; buildKb(); return; }
   if(act === 'back'){ kbBack(); startHold(); return; }
-  if(act === 'space'){ startSpacePad(b, e); return; }
+  if(act === 'space'){ startSpacePad(b, x, y); return; }
   if(act === 'enter'){ kbEnter(); return; }
   if(ch !== null && ch !== undefined){
     if(!kbSym && kbLang === 'ko') jamoInput(ch);
     else kbChar(ch);
     if(kbShift && !kbSym){ kbShift = false; buildKb(); }
   }
+}
+function keyFrom(el0){
+  if(!el0 || !el0.closest) return null;
+  return el0.closest('.key');
+}
+kbRows.addEventListener('touchstart', function(e){
+  if(e.cancelable) e.preventDefault();     // 300ms 지연·더블탭 확대를 키 안에서만 막는다
+  var ts = e.changedTouches;
+  if(!ts) return;
+  /* 두 엄지가 20ms 간격으로 겹쳐 눌려도 changedTouches를 하나씩 다 처리한다 */
+  for(var i=0;i<ts.length;i++){
+    var b = keyFrom(ts[i].target);
+    if(b) pressKey(b, ts[i].clientX, ts[i].clientY);
+  }
+}, {passive:false});
+/* pointerdown은 마우스·펜 폴백만 (터치는 위 touchstart가 이미 처리) */
+kbRows.addEventListener('pointerdown', function(e){
+  if(e.pointerType === 'touch') return;
+  var b = keyFrom(e.target);
+  if(!b) return;
+  e.preventDefault();
+  pressKey(b, e.clientX, e.clientY);
 });
+/* PointerEvent가 없는 브라우저용 */
+if(!window.PointerEvent){
+  kbRows.addEventListener('mousedown', function(e){
+    var b = keyFrom(e.target);
+    if(!b) return;
+    e.preventDefault();
+    pressKey(b, e.clientX, e.clientY);
+  });
+}
 /* ---- 스페이스바 꾹 = 아이폰 트랙패드 커서 이동 ---- */
 var spacePad = { active:false, key:null, x:0, y:0, ax:0, ay:0, timer:null };
 var PAD_STEP_X = 14, PAD_STEP_Y = 24, PAD_HOLD = 320;
-function startSpacePad(b, e){
+function startSpacePad(b, x, y){
   clearTimeout(spacePad.timer);
   spacePad.active = false;
   spacePad.key = b;
-  spacePad.x = e.clientX; spacePad.y = e.clientY;
+  spacePad.x = x; spacePad.y = y;
   spacePad.ax = 0; spacePad.ay = 0;
   spacePad.timer = setTimeout(function(){
     spacePad.timer = null;
@@ -2815,6 +2889,10 @@ function startHold(){
   kbRows.addEventListener(ev, releaseKeys);
 });
 window.addEventListener('pointerup', releaseKeys);
+/* 터치는 touchend·touchcancel에서도 풀어 준다 (터치를 pointerup이 놓치는 경우 대비) */
+['touchend','touchcancel'].forEach(function(ev){
+  document.addEventListener(ev, function(){ releaseKeys(); }, {passive:true});
+});
 /* 스페이스바 트랙패드: 손가락을 움직이면 커서가 따라오고, 떼면 끝 */
 document.addEventListener('pointermove', function(e){
   if(!spacePad.active) return;
@@ -2827,17 +2905,18 @@ kbRows.addEventListener('contextmenu', function(e){ e.preventDefault(); });
 /* ---- keyboard mode / visibility ---- */
 function applyKbMode(){
   var custom = (kbMode === 'custom');
-  titleIn.readOnly = custom;
-  bodyIn.readOnly = custom;
-  bodyEl.setAttribute('data-kb', custom ? (kbShown ? 'on' : 'off') : 'native');
+  titleIn.readOnly = custom || !editing;
+  bodyIn.readOnly = custom || !editing;
+  bodyEl.setAttribute('data-kb', !editing ? 'off' : (custom ? (kbShown ? 'on' : 'off') : 'native'));
   kbNativeBtn.textContent = custom ? '⌨️ 기본 키보드' : '⌨️ ASMR 키보드';
-  if(barKb) barKb.classList.toggle('on', custom && kbShown);
+  if(barKb) barKb.classList.toggle('on', custom && editing && kbShown);
   layoutDock();
 }
 function switchKbMode(){
   if(kbMode === 'custom'){ kbMode = 'native'; }
   else { kbMode = 'custom'; kbShown = true; }
   applyKbMode();
+  if(!editing) return;                 // 읽기 모드에선 키보드 종류만 바꾸고 끝
   if(kbMode === 'native'){
     /* 같은 탭 안에서 포커스를 줘야 iOS가 기본 키보드를 올린다 */
     var f = kbFieldNow();
@@ -2875,6 +2954,53 @@ barKb && barKb.addEventListener('click', function(ev){
   toggleKbShown();
 });
 
+/* =====================================================================
+   읽기(보기) 모드 / 수정 모드
+   - 저장해 둔 일기는 읽기 모드로 열리고, ✏️ 수정을 눌러야 고칠 수 있다
+   - 💾 저장을 누르면 저장하고 다시 읽기 모드로 (나갔다 들어와도 읽기 모드)
+   ===================================================================== */
+function applyMode(){
+  bodyEl.setAttribute('data-mode', editing ? 'edit' : 'read');
+  if(modeBtn){
+    modeBtn.textContent = editing ? '💾 저장' : '✏️ 수정';
+    modeBtn.classList.toggle('on', editing);
+    modeBtn.setAttribute('aria-label', editing ? '저장하고 보기 모드로' : '이 일기 수정하기');
+  }
+  if(trashBtn && bodyEl.getAttribute('data-view') === 'edit') trashBtn.hidden = !editing;
+  if(!editing){
+    kbShown = false;
+    kbReset();
+    try{ clearSelection(); }catch(e){}
+    try{ endSpacePad(false); }catch(e){}
+    try{ document.activeElement.blur(); }catch(e){}
+    try{ ctlOpen = false; if(photoCtl) photoCtl.classList.remove('on'); }catch(e){}
+    hideCaret();
+  }
+  applyKbMode();
+  layoutDock();
+}
+function enterEditMode(opt){
+  editing = true;
+  applyMode();
+  if(opt && opt.noFocus) return;
+  KB.field = bodyIn;
+  if(kbMode === 'custom') wakeKeyboard(bodyIn);
+  else { try{ bodyIn.focus(); }catch(e){} }
+}
+function saveAndRead(){
+  if(!cur) return;
+  saveNow();
+  editing = false;
+  applyMode();
+  toast('저장했어요 ✨');
+}
+modeBtn && modeBtn.addEventListener('click', function(ev){
+  ev.preventDefault();
+  primeAudio(); playSound('tap');
+  if(editing) saveAndRead();
+  else enterEditMode();
+});
+
 /* field focus bookkeeping */
 [titleIn, bodyIn].forEach(function(f){
   f.addEventListener('focus', function(){
@@ -2894,13 +3020,16 @@ barKb && barKb.addEventListener('click', function(ev){
   });
   /* 손가락으로 커서를 옮기거나 드래그로 선택하면 그 위치를 받아 온다 */
   f.addEventListener('pointerdown', function(){
-    if(kbMode !== 'custom') return;
-    KB.field = f;
-    setTimeout(function(){ syncField(f); }, 0);
+    if(kbMode !== 'custom' || !editing) return;
+    KB.field = f;                 // 커서 위치는 paper의 memoAreaTouch가 손 닿는 순간 옮긴다
   });
   f.addEventListener('pointerup', function(){
-    if(kbMode !== 'custom') return;
-    setTimeout(function(){ syncField(f); }, 30);
+    if(kbMode !== 'custom' || !editing) return;
+    if(Date.now() < KB.sup) return;       // 방금 우리가 옮긴 커서는 건드리지 않는다
+    setTimeout(function(){
+      if(kbMode !== 'custom' || !editing || Date.now() < KB.sup) return;
+      syncField(f);
+    }, 30);
   });
   f.addEventListener('keyup', function(){
     if(kbMode !== 'custom') return;
@@ -2999,42 +3128,60 @@ function caretAtPoint(f, cx, cy){
   }catch(e){ return -1; }
 }
 function wakeKeyboard(f, opt){
-  if(kbMode !== 'custom' || kbShown || !f) return false;
+  if(kbMode !== 'custom' || kbShown || !f || !editing) return false;
   kbShown = true;
   kbEl.classList.add('rise');
   applyKbMode();
-  if(!(opt && opt.silent)){ try{ primeAudio(); playSound('op'); }catch(e){} }
+  if(!(opt && opt.silent)){ if(!primed) primeAudio(); try{ playSound('op'); }catch(e){} }
   var at = (opt && typeof opt.at === 'number') ? opt.at : -1;
   KB.field = f;
   kbReset();
   setCaret(f, (at >= 0) ? at : f.value.length);
+  drawCaretNow();                        // 키보드가 올라오는 순간 커서부터 보이게
   requestAnimationFrame(function(){
     ensureVisible(f);
+    drawCaretNow();
     setTimeout(function(){ try{ kbEl.classList.remove('rise'); }catch(e){} }, 120);
   });
   return true;
 }
-/* 메모지(제목·본문·빈 자리)를 누르면 즉시 올라온다. 사진·스티커·버튼은 예외 */
+/* 메모지(제목·본문·빈 자리)를 누르면 즉시 올라오고, 누른 그 자리로 커서가 바로 간다.
+   사진·스티커·버튼은 예외 (읽기 모드에서는 아무것도 열리지 않는다) */
+function fieldAtPoint(cx, cy){
+  var tr = titleIn.getBoundingClientRect();
+  if(cy >= tr.top - 8 && cy <= tr.bottom + 4) return titleIn;
+  return bodyIn;
+}
 function memoAreaTouch(e){
-  if(kbMode !== 'custom' || kbShown || !cur) return;
+  if(kbMode !== 'custom' || !cur || !editing) return;
   var t = e.target;
   if(!t || !t.closest) return;
   if(t.closest('.stk') || t.closest('.stkbar') || t.closest('.stkgrip') || t.closest('.dframe') ||
      t.closest('.polaroid') || t.closest('#photoCtl') || t.closest('button') ||
      t.closest('.datebtn') || t.closest('.date-pill') || t.closest('.kind-pill') ||
      t.closest('.mood') || t.closest('.mood-row') || t.closest('.kchip')) return;
-  var f = (t === titleIn) ? titleIn : bodyIn;
   var cx = e.clientX, cy = e.clientY;
-  /* 키보드가 올라오면 메모지가 위로 밀리므로, 누른 지점을 메모지 안쪽 세로 오프셋으로 미리 잡아 둔다 */
-  var offY = cy - f.getBoundingClientRect().top;
-  wakeKeyboard(f, {at: f.value.length});
-  requestAnimationFrame(function(){
-    var at = caretAtPoint(f, cx, f.getBoundingClientRect().top + offY);
-    if(at >= 0) setCaret(f, at);
-  });
+  var inp = t.closest('input,textarea');
+  var f = (inp === titleIn || inp === bodyIn) ? inp : fieldAtPoint(cx, cy);
+  if(!f) return;
+  var wasShown = kbShown;
+  KB.field = f;
+  kbReset();                              // 조합 중이던 자모는 확정하고 커서를 잡는다
+  var at = caretAtPoint(f, cx, cy);       // 손이 닿은 자리를 지금 좌표로 바로 계산
+  if(at < 0) at = f.value.length;
+  if(!wasShown){
+    /* 키보드가 올라오면 메모지가 밀리므로 위치는 올라오기 전 좌표로 이미 잡아 뒀다 */
+    wakeKeyboard(f, {at: at});
+    requestAnimationFrame(function(){
+      ensureVisible(f);
+      drawCaretNow();
+    });
+  } else {
+    setCaret(f, at, true);                // 기다리지 않고 바로 그 자리로
+  }
 }
-paperEl.addEventListener('pointerdown', memoAreaTouch);
-paperEl.addEventListener('click', memoAreaTouch);
+paperEl.addEventListener('pointerdown', memoAreaTouch, {passive:true});
+if(!window.PointerEvent) paperEl.addEventListener('touchstart', memoAreaTouch, {passive:true});
 
 /* =====================================================================
    typing (native keyboard mode) / sound on input
@@ -3166,8 +3313,13 @@ var pctlLabel = document.getElementById('pctlLabel');
 var pctlTitle = document.getElementById('pctlTitle');
 function openPhotoCtl(idx){
   if(!cur || !cur.photos.length) return;
-  primeAudio();
   if(typeof idx === 'number') photoIdx = clamp(idx, 0, cur.photos.length - 1);
+  if(!editing){                               // 읽기 모드에선 크게 보기만
+    primeAudio();
+    if(cur.photos[photoIdx]) openViewer(cur.photos[photoIdx]);
+    return;
+  }
+  primeAudio();
   ctlOpen = true;
   syncPhotoCtl();
 }
@@ -4025,6 +4177,7 @@ function addSticker(k){
   toast(STICKERS[k].label + ' 붙였어요');
 }
 stkLayer.addEventListener('pointerdown', function(e){
+  if(!editing) return;                        // 읽기 모드에서는 스티커를 건드릴 수 없다
   if(e.target.closest && (e.target.closest('.stkbar') || e.target.closest('.stkgrip'))) return;
   if(pinchInfo || gripInfo) return;
   if(e.pointerType === 'touch' && e.isPrimary === false) return;
@@ -4203,10 +4356,17 @@ function gripUp(e){
 ['gesturestart','gesturechange','gestureend'].forEach(function(ev){
   document.addEventListener(ev, function(e){ if(e.cancelable) e.preventDefault(); }, {passive:false});
 });
+/* 키보드(.kb) 위에서는 두 엄지 동시 타건을 막지 않는다 — 바깥에서만 멀티터치 차단 */
+function touchInKb(e){
+  var t = e.target;
+  return !!(t && t.closest && t.closest('.kb'));
+}
 document.addEventListener('touchstart', function(e){
+  if(touchInKb(e)) return;
   if(e.touches && e.touches.length > 1 && e.cancelable) e.preventDefault();
 }, {passive:false});
 document.addEventListener('touchmove', function(e){
+  if(touchInKb(e)) return;
   if(e.touches && e.touches.length > 1 && e.cancelable) e.preventDefault();
 }, {passive:false});
 
@@ -5034,6 +5194,7 @@ editBar.addEventListener('click', function(e){
     if(cur.photos.length >= MAX_PHOTOS){ toast('사진은 '+MAX_PHOTOS+'장까지 넣을 수 있어요'); return; }
     fileIn.click();
   } else if(act === 'sticker') openSheet('sticker');
+  else if(act === 'ink') openSheet('ink');
   else if(act === 'settings') openSheet('settings');
   else if(act === 'paper') openSheet('paper');
   else if(act === 'theme') openSheet('theme');
@@ -5053,7 +5214,8 @@ backBtn.addEventListener('click', function(){ primeAudio(); closeEditor(); });
 newBtn.addEventListener('click', function(){ primeAudio(); startNew(); });
 newBtn2.addEventListener('click', function(){ primeAudio(); startNew(); });
 
-trashBtn.addEventListener('click', function(){
+/* 일기 지우기 — 상단 🗑과 메모지 우상단 ×가 같은 확인창을 거친다 */
+function askDeleteMemo(){
   if(!cur) return;
   primeAudio();
   askConfirm({
@@ -5065,10 +5227,16 @@ trashBtn.addEventListener('click', function(){
       if(!cur) return;
       ldel('memo_'+cur.id);
       cur = null; curFresh = false;
+      editing = false;
       showList();
       toast('일기를 지웠어요');
     }
   });
+}
+trashBtn.addEventListener('click', askDeleteMemo);
+paperDel && paperDel.addEventListener('click', function(ev){
+  ev.preventDefault(); ev.stopPropagation();
+  askDeleteMemo();
 });
 var confirmYesBtn = document.getElementById('confirmYes');
 var confirmNoBtn = document.getElementById('confirmNo');
