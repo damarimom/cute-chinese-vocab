@@ -2,7 +2,7 @@
 <html lang="ko" data-wide>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <script>
 try{
@@ -49,6 +49,7 @@ html{-webkit-text-size-adjust:100%;color-scheme:light}
   --font-body:'Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif;
   --font-hand:var(--font-hand);
 }
+html{touch-action:manipulation;overscroll-behavior-y:contain}
 body{
   font-family:var(--font-body);
   color:var(--ink);
@@ -336,6 +337,17 @@ body[data-view="list"] .app{padding-bottom:calc(env(safe-area-inset-bottom) + 24
   box-shadow:inset 0 0 0 1px rgba(255,205,225,.75)}
 .stkbar button:active{transform:scale(.9)}
 .stkbar button.rm{color:#d05f82;background:#fff0f5}
+
+/* 선택한 스티커 오른쪽 아래 모서리 손잡이 — 끌면 크기·회전을 한 번에 */
+.stkgrip{
+  position:absolute;z-index:7;width:27px;height:27px;border-radius:50%;
+  display:grid;place-items:center;font-size:12.5px;line-height:1;color:#c06b8e;
+  background:linear-gradient(180deg,#fff,#ffe1ee);
+  box-shadow:0 0 0 1px #ffb6d2, 0 4px 9px -4px rgba(190,90,130,.9);
+  transform:translate(-50%,-50%);cursor:grab;touch-action:none;
+  pointer-events:auto;-webkit-user-select:none;user-select:none}
+.stkgrip.act{transform:translate(-50%,-50%) scale(1.14);cursor:grabbing;
+  box-shadow:0 0 0 1.5px var(--acc), 0 6px 14px -4px rgba(190,90,130,.9)}
 
 /* ================= dock: tools + keyboard ================= */
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:20;display:none}
@@ -914,6 +926,7 @@ function ldel(k){ try{ localStorage.removeItem(k); }catch(e){} }
    audio — pools of preloaded clips so a key sounds the instant it is down
    ===================================================================== */
 var pools = {};
+var audioNeedReinit = false;   // 백그라운드 복귀 뒤 첫 터치에서 AudioContext를 새로 만든다
 var audioBox = document.getElementById('audioBox');
 /* 사파리·홈화면 PWA가 예전 물방울/클립을 캐시로 계속 쓰지 않도록 버전 쿼리를 붙인다 */
 var SND_V = '?v=3';
@@ -1048,7 +1061,15 @@ function playBuffer(file){
 }
 function playPool(file){
   var p = pools[file];
-  if(!p) return;
+  if(!p){
+    /* 풀이 아직 없어도 새 <audio>로 곷바로 울린다 — 무음 없음 */
+    try{
+      var one = new Audio(sndUrl(file));
+      one.setAttribute('playsinline',''); one.volume = .9;
+      var pr0 = one.play(); if(pr0 && pr0.catch) pr0.catch(function(){});
+    }catch(e0){}
+    return;
+  }
   var n = p.els.length, a = null;
   /* 놀고 있는 클립을 먼저 골라 연타에도 잘리지 않게 */
   for(var k=0;k<n;k++){
@@ -1058,7 +1079,17 @@ function playPool(file){
   }
   if(!a) a = p.els[p.i];
   try{ a.currentTime = 0; }catch(e){}
-  try{ var pr = a.play(); if(pr && pr.catch) pr.catch(function(){}); }catch(e){}
+  try{
+    var pr = a.play();
+    if(pr && pr.catch) pr.catch(function(){
+      /* 잠금이 끝까지 안 풀린 순간엔 새 엘리먼트로 한 번 더 */
+      try{
+        var fresh = new Audio(sndUrl(file));
+        fresh.setAttribute('playsinline',''); fresh.volume = .9;
+        var pr2 = fresh.play(); if(pr2 && pr2.catch) pr2.catch(function(){});
+      }catch(e2){}
+    });
+  }catch(e){}
 }
 function playFile(file){
   /* 준비된 오디오 버퍼가 있으면 Web Audio로 (iOS Safari 확실 재생) */
@@ -1113,7 +1144,7 @@ function primeAudio(){
   try{ document.addEventListener(ev, primeAudio, {passive:true}); }catch(e){ document.addEventListener(ev, primeAudio, false); }
 });
 /* 앱을 나갔다 돌아오면 오디오가 죽어 있을 수 있어 매번 되살린다 */
-function onBackToLife(){ try{ reviveAudio(); }catch(e){} }
+function onBackToLife(){ audioNeedReinit = true; try{ reviveAudio(); }catch(e){} }
 document.addEventListener('visibilitychange', function(){
   if(document.visibilityState === 'visible') onBackToLife();
 });
@@ -1122,6 +1153,11 @@ window.addEventListener('focus', onBackToLife);
 ['pointerdown','touchstart'].forEach(function(ev){
   try{
     document.addEventListener(ev, function(){
+      /* 복귀 표시가 켜져 있으면 이 터치에서 컨텍스트를 완전히 새로 만든다 */
+      if(audioNeedReinit){
+        audioNeedReinit = false;
+        try{ resetCtx(); unlockCtx(); if(actx) decodeMode(app.sound); }catch(e){}
+      }
       try{ if(!actx || actx.state !== 'running') reviveAudio(); }catch(e){}
     }, {passive:true});
   }catch(e){}
@@ -3846,6 +3882,9 @@ function mkSave(){
    ===================================================================== */
 var bar = null;
 var dragInfo = null;
+var grip = null;        // 선택한 스티커 모서리 손잡이
+var pinchInfo = null;   // 두 손가락 핀치(간격 = 크기, 각도 = 회전)
+var gripInfo = null;    // 손잡이 한 손가락 드래그(크기 + 회전)
 
 /* ---------------- 내 스티커 (채팅으로 보낸 누끼 PNG + 앱에서 바로 자르기) ---------------- */
 var CUSTOM = [];
@@ -3958,7 +3997,9 @@ function addSticker(k){
   toast(STICKERS[k].label + ' 붙였어요');
 }
 stkLayer.addEventListener('pointerdown', function(e){
-  if(e.target.closest && e.target.closest('.stkbar')) return;
+  if(e.target.closest && (e.target.closest('.stkbar') || e.target.closest('.stkgrip'))) return;
+  if(pinchInfo || gripInfo) return;
+  if(e.pointerType === 'touch' && e.isPrimary === false) return;
   var node = e.target.closest ? e.target.closest('.stk') : null;
   if(!node){ clearSelection(); return; }
   var st = findSticker(node.getAttribute('data-uid'));
@@ -4004,6 +4045,142 @@ stkLayer.addEventListener('pointercancel', function(){
   renderStickers();
 });
 
+/* ---------------- 두 손가락 핀치: 벌리면 커지고, 돌리면 같이 돌아간다 ---------------- */
+var STK_S_MIN = .04, STK_S_MAX = .62;
+function stkAngle(dy, dx){ return Math.atan2(dy, dx) * 180 / Math.PI; }
+function stkDist(dx, dy){ var d = Math.sqrt(dx*dx + dy*dy); return d || 1; }
+function angleDelta(from, to){
+  var d = to - from;
+  while(d > 180) d -= 360;
+  while(d < -180) d += 360;
+  return d;
+}
+function stickerAtPoint(x, y){
+  if(!document.elementsFromPoint) return null;
+  var stack = document.elementsFromPoint(x, y) || [];
+  for(var i=0;i<stack.length;i++){
+    var n = stack[i] && stack[i].closest ? stack[i].closest('.stk') : null;
+    if(n) return n;
+  }
+  return null;
+}
+function touchPair(e){
+  var p1 = e.touches[0], p2 = e.touches[1];
+  return { d:stkDist(p2.clientX - p1.clientX, p2.clientY - p1.clientY),
+           a:stkAngle(p2.clientY - p1.clientY, p2.clientX - p1.clientX) };
+}
+function startPinch(e){
+  var fallback = e.target && e.target.closest ? e.target.closest('.stk') : null;
+  var n1 = stickerAtPoint(e.touches[0].clientX, e.touches[0].clientY);
+  var n2 = stickerAtPoint(e.touches[1].clientX, e.touches[1].clientY);
+  var node = null;
+  if(selectedUid){
+    var sel = stkLayer.querySelector('.stk[data-uid="'+selectedUid+'"]');
+    if(sel && (sel === n1 || sel === n2 || sel === fallback)) node = sel;
+  }
+  if(!node) node = n1 || n2 || fallback;
+  if(!node) return;
+  var st = findSticker(node.getAttribute('data-uid'));
+  if(!st) return;
+  e.preventDefault();
+  primeAudio();
+  if(dragInfo){ dragInfo.node.classList.remove('drag'); dragInfo = null; }
+  var tp = touchPair(e);
+  pinchInfo = { uid:st.uid, node:node, st:st, d0:tp.d, a0:tp.a, s0:st.s, r0:st.r };
+  node.classList.add('drag');
+  selectSticker(st.uid);
+}
+function movePinch(e){
+  if(!pinchInfo || !e.touches || e.touches.length !== 2) return;
+  e.preventDefault();
+  var tp = touchPair(e);
+  var pi = pinchInfo;
+  pi.st.s = clamp(pi.s0 * (tp.d / pi.d0), STK_S_MIN, STK_S_MAX);
+  pi.st.r = pi.r0 + angleDelta(pi.a0, tp.a);
+  layoutSticker(pi.node, pi.st);
+  positionBar();
+}
+function endPinch(e){
+  if(!pinchInfo) return;
+  if(e && e.touches && e.touches.length >= 2) return;
+  var pi = pinchInfo;
+  pinchInfo = null;
+  if(pi.node) pi.node.classList.remove('drag');
+  var st = findSticker(pi.uid);
+  if(st && pi.node){
+    st.s = clamp(st.s, STK_S_MIN, STK_S_MAX);
+    st.r = Math.round(((st.r % 360) + 360) % 360);
+    layoutSticker(pi.node, st);
+    saveNow();
+  }
+  primeAudio();
+  selectSticker(pi.uid);
+}
+stkLayer.addEventListener('touchstart', function(e){
+  if(e.touches && e.touches.length === 2) startPinch(e);
+}, {passive:false});
+stkLayer.addEventListener('touchmove', function(e){
+  if(pinchInfo) movePinch(e);
+}, {passive:false});
+stkLayer.addEventListener('touchend', endPinch, {passive:false});
+stkLayer.addEventListener('touchcancel', endPinch, {passive:false});
+
+/* ---------------- 모서리 손잡이: 한 손가락으로 크기 + 회전 ---------------- */
+function gripDown(e){
+  if(!selectedUid) return;
+  var st = findSticker(selectedUid);
+  if(!st) return;
+  e.preventDefault();
+  e.stopPropagation();
+  primeAudio();
+  var node = stkLayer.querySelector('.stk[data-uid="'+st.uid+'"]');
+  var r = stkLayer.getBoundingClientRect();
+  var cx = r.left + st.x / 100 * r.width;
+  var cy = r.top  + st.y / 100 * r.height;
+  var dx = e.clientX - cx, dy = e.clientY - cy;
+  gripInfo = { id:e.pointerId, uid:st.uid, st:st, node:node, cx:cx, cy:cy,
+               d0:stkDist(dx, dy), a0:stkAngle(dy, dx), s0:st.s, r0:st.r };
+  try{ grip.setPointerCapture(e.pointerId); }catch(err){}
+  if(grip) grip.classList.add('act');
+  if(node) node.classList.add('drag');
+}
+function gripMove(e){
+  if(!gripInfo || e.pointerId !== gripInfo.id) return;
+  e.preventDefault();
+  var gi = gripInfo;
+  var dx = e.clientX - gi.cx, dy = e.clientY - gi.cy;
+  var d = Math.sqrt(dx*dx + dy*dy);
+  if(d < 10) d = 10;
+  gi.st.s = clamp(gi.s0 * (d / gi.d0), STK_S_MIN, STK_S_MAX);
+  gi.st.r = gi.r0 + angleDelta(gi.a0, stkAngle(dy, dx));
+  if(gi.node) layoutSticker(gi.node, gi.st);
+  positionBar();
+}
+function gripUp(e){
+  if(!gripInfo) return;
+  if(e && e.pointerId !== undefined && e.pointerId !== gripInfo.id) return;
+  var gi = gripInfo;
+  gripInfo = null;
+  if(gi.node) gi.node.classList.remove('drag');
+  if(grip) grip.classList.remove('act');
+  gi.st.s = clamp(gi.st.s, STK_S_MIN, STK_S_MAX);
+  gi.st.r = Math.round(((gi.st.r % 360) + 360) % 360);
+  if(gi.node) layoutSticker(gi.node, gi.st);
+  saveNow();
+  selectSticker(gi.uid);
+}
+
+/* ---------------- 페이지 두 손가락 확대(줌) 완전 차단 ---------------- */
+['gesturestart','gesturechange','gestureend'].forEach(function(ev){
+  document.addEventListener(ev, function(e){ if(e.cancelable) e.preventDefault(); }, {passive:false});
+});
+document.addEventListener('touchstart', function(e){
+  if(e.touches && e.touches.length > 1 && e.cancelable) e.preventDefault();
+}, {passive:false});
+document.addEventListener('touchmove', function(e){
+  if(e.touches && e.touches.length > 1 && e.cancelable) e.preventDefault();
+}, {passive:false});
+
 function selectSticker(u){
   selectedUid = u;
   var ns = stkLayer.querySelectorAll('.stk');
@@ -4016,7 +4193,7 @@ function clearSelection(){
   for(var i=0;i<ns.length;i++) ns[i].classList.remove('sel');
   hideBar();
 }
-function hideBar(){ if(bar){ bar.remove(); bar = null; } }
+function hideBar(){ if(bar){ bar.remove(); bar = null; } if(grip){ grip.remove(); grip = null; } }
 function positionBar(){
   if(!selectedUid) return;
   if(!bar){ buildBar(); return; }
@@ -4034,6 +4211,21 @@ function positionBar(){
   var left = clamp(cx, bw/2 + 2, Math.max(bw/2 + 2, cw - bw/2 - 2));
   bar.style.left = left + 'px';
   bar.style.top  = clamp(top, 2, ch - 42) + 'px';
+  positionGrip();
+}
+function positionGrip(){
+  if(!grip) return;
+  var st = selectedUid ? findSticker(selectedUid) : null;
+  if(!st) return;
+  var cw = stkLayer.clientWidth, ch = stkLayer.clientHeight;
+  var d = STICKERS[st.k] || {ar:1};
+  var w = Math.max(16, Math.round(cw * st.s));
+  var h = Math.max(16, Math.round(w * (d.ar || 1)));
+  var rad = st.r * Math.PI / 180;
+  var ox = (w/2) * Math.cos(rad) - (h/2) * Math.sin(rad);
+  var oy = (w/2) * Math.sin(rad) + (h/2) * Math.cos(rad);
+  grip.style.left = (st.x / 100 * cw + ox) + 'px';
+  grip.style.top  = (st.y / 100 * ch + oy) + 'px';
 }
 function buildBar(){
   hideBar();
@@ -4049,15 +4241,15 @@ function buildBar(){
   }
   bar.appendChild(mk('－','', function(){
     var st = findSticker(selectedUid); if(!st) return;
-    st.s = clamp(st.s - .03, .06, .46); relayoutAll(); saveNow();
+    st.s = clamp(st.s - .03, STK_S_MIN, STK_S_MAX); relayoutAll(); saveNow();
   }));
   bar.appendChild(mk('＋','', function(){
     var st = findSticker(selectedUid); if(!st) return;
-    st.s = clamp(st.s + .03, .06, .46); relayoutAll(); saveNow();
+    st.s = clamp(st.s + .03, STK_S_MIN, STK_S_MAX); relayoutAll(); saveNow();
   }));
   bar.appendChild(mk('↻','', function(){
     var st = findSticker(selectedUid); if(!st) return;
-    st.r = (st.r + 15) % 360; relayoutAll(); saveNow();
+    st.r = Math.round((((st.r + 15) % 360) + 360) % 360); relayoutAll(); saveNow();
   }));
   bar.appendChild(mk('✕','rm', function(){
     var u = selectedUid;
@@ -4068,6 +4260,15 @@ function buildBar(){
     toast('스티커를 뺐어요');
   }));
   stkLayer.appendChild(bar);
+  grip = el('div','stkgrip');
+  grip.textContent = '⤢';
+  grip.setAttribute('role','button');
+  grip.setAttribute('aria-label','끌어서 크기와 회전 조절');
+  grip.addEventListener('pointerdown', gripDown);
+  grip.addEventListener('pointermove', gripMove);
+  grip.addEventListener('pointerup', gripUp);
+  grip.addEventListener('pointercancel', gripUp);
+  stkLayer.appendChild(grip);
   positionBar();
 }
 
@@ -4133,7 +4334,8 @@ function renderSection(kind){
 function buildSection(kind){
   if(kind === 'date'){
     sheetTitle.textContent = '📅 날짜 고르기';
-    var sel = parseDay((cur && cur.date) || todayStr()) || new Date();
+    var pd = parseDay((cur && cur.date) || todayStr());
+    var sel = (pd && pd.dt) ? pd.dt : new Date();
     var viewY = sel.getFullYear(), viewM = sel.getMonth();
     var box = el('div','cal-wrap');
     function drawCal(){
@@ -4810,7 +5012,7 @@ settingsBtn.addEventListener('click', function(){ openSheet('settings'); });
 
 paperEl.addEventListener('pointerdown', function(e){
   if(!selectedUid) return;
-  if(e.target.closest && (e.target.closest('.stk') || e.target.closest('.stkbar'))) return;
+  if(e.target.closest && (e.target.closest('.stk') || e.target.closest('.stkbar') || e.target.closest('.stkgrip'))) return;
   clearSelection();
 });
 
