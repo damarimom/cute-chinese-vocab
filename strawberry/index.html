@@ -822,7 +822,7 @@ function playFileNow(file){
    미룬다. 45ms 안의 연타는 소리 하나로 합쳐 터치가 절대 밀리지 않게 한다. */
 var poolTimer = 0, lastPoolAt = 0, POOL_GAP = 45;
 function playFile(file){
-  if(SND_AC && actx && actx.state === 'running' && bufCache[file]){ playFileNow(file); return; }
+  if(SND_AC){ playFileNow(file); return; }   /* 사파리·데스크톱은 지금처럼 제스처 안에서 바로 */
   if(poolTimer) return;                      /* 이미 예약된 소리가 있으면 쌓지 않는다 */
   var now = Date.now();
   if(now - lastPoolAt < POOL_GAP) return;    /* 45ms 안 초고속 연타는 소리 하나로 */
