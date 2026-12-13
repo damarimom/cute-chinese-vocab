@@ -243,48 +243,24 @@ body[data-view="list"] .app{padding-bottom:calc(env(safe-area-inset-bottom) + 24
 .polaroid .cap{position:absolute;left:0;right:0;bottom:5px;text-align:center;
   font-family:'JetBrains Mono',monospace;font-size:7.5px;letter-spacing:.6px;color:#c9a6b4}
 
-/* 그림일기 액자 — 글 위에 크게 붙는 사진 (여러 장이면 2열) */
-.diarystrip{display:grid;grid-template-columns:1fr;gap:0;min-width:0;padding:13px 1px 1px}
+/* 그림일기 사진 — 액자 없이 사진만, 둥근 모서리 (여러 장이면 2열) */
+.diarystrip{display:grid;grid-template-columns:1fr;gap:0;min-width:0;padding:8px 0 2px}
 .diarystrip:empty{display:none}
-.diarystrip.multi{grid-template-columns:1fr 1fr;column-gap:9px}
-.diarystrip.multi .dframe{margin:0 0 9px}
+.diarystrip.multi{grid-template-columns:1fr 1fr;column-gap:7px}
+.diarystrip.multi .dframe{margin:0 0 7px}
 .dframe{
-  position:relative;margin:1px 0 15px;padding:9px 9px 0;border-radius:5px;
-  background:linear-gradient(180deg,#fffefd 0%,#fff9fb 100%);
-  box-shadow:0 0 0 1px rgba(193,152,172,.20), 0 12px 22px -14px rgba(150,90,120,.70),
-             0 2px 0 rgba(255,255,255,.9);
-  transform:rotate(-.7deg);
+  position:relative;margin:0 0 12px;border-radius:20px;
   transition:box-shadow .18s
 }
-.dframe:nth-child(even){transform:rotate(.6deg)}
-.dframe:nth-child(3n){transform:rotate(-.2deg)}
-.dframe.on{box-shadow:0 0 0 2px var(--acc), 0 12px 22px -14px rgba(150,90,120,.7)}
-.dframe .dtape{position:absolute;left:50%;top:-9px;width:66px;height:17px;border-radius:2px;
-  transform:translateX(-50%) rotate(-2.5deg);background:var(--tape);opacity:.9;
-  box-shadow:0 1px 2px rgba(150,90,120,.16);pointer-events:none}
-.dframe .dtape::after{content:'';position:absolute;inset:0;border-radius:2px;
-  background:repeating-linear-gradient(90deg,rgba(255,255,255,.5) 0 1px,transparent 1px 6px);opacity:.6}
-.dframe .dph{position:relative;border-radius:3px;overflow:hidden;background:#f7e6ee;cursor:pointer}
-.dframe .dimg{display:block;width:100%;height:var(--dh,236px);max-width:100%;object-fit:cover;
-  border-radius:3px;background:#f7e6ee;transition:height .2s ease}
-.dframe .dc{position:absolute;width:17px;height:17px;pointer-events:none;z-index:2;
-  background:linear-gradient(135deg,var(--acc) 0 50%,rgba(255,255,255,0) 50%);opacity:.55}
-.dframe .dc1{left:0;top:0}
-.dframe .dc2{right:0;top:0;transform:rotate(90deg)}
-.dframe .dc3{right:0;bottom:0;transform:rotate(180deg)}
-.dframe .dc4{left:0;bottom:0;transform:rotate(270deg)}
-.dframe .ddel{position:absolute;right:2px;top:2px;z-index:3;width:24px;height:24px;border-radius:50%;
-  display:grid;place-items:center;font-size:12px;line-height:1;color:#c4677f;background:rgba(255,255,255,.96);
-  box-shadow:0 0 0 1px rgba(255,190,210,.9), 0 3px 6px -3px rgba(150,90,120,.6)}
+.dframe.on{box-shadow:0 0 0 2px var(--acc)}
+.dframe .dph{position:relative;border-radius:20px;overflow:hidden;background:#f7e6ee;cursor:pointer}
+.dframe .dimg{display:block;width:100%;height:auto;max-width:100%;max-height:70vh;object-fit:cover;
+  border-radius:20px;background:#f7e6ee}
+.dframe .ddel{position:absolute;right:8px;top:8px;z-index:3;width:26px;height:26px;border-radius:50%;
+  display:grid;place-items:center;font-size:12px;line-height:1;color:#c4677f;background:rgba(255,255,255,.9);
+  box-shadow:0 1px 5px rgba(120,60,90,.3);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 .dframe .ddel:active{transform:scale(.9)}
-.diarystrip.multi .dframe{padding:6px 6px 0;border-radius:4px}
-.diarystrip.multi .dimg{height:calc(var(--dh,236px) * .58)}
-.diarystrip.multi .dcap{padding:5px 2px 6px;font-size:11px}
-.diarystrip.multi .dcap .dday{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.dframe .dcap{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 3px 8px;
-  font-family:var(--font-hand);font-size:12.5px;line-height:1;color:var(--ink2)}
-.dframe .dcap .dno{flex:0 0 auto;font-family:'JetBrains Mono',monospace;font-size:8px;
-  letter-spacing:.8px;color:#c9a6b4}
+.diarystrip.multi .dimg{height:auto;aspect-ratio:1/1;max-height:none}
 
 /* 사진 꾸미기 바 — 사진을 누르면 키보드 위로 올라오는 조절판 */
 .pctl{position:fixed;left:0;right:0;bottom:calc(var(--dockh,0px) + 10px);z-index:25;
@@ -308,6 +284,9 @@ body[data-view="list"] .app{padding-bottom:calc(env(safe-area-inset-bottom) + 24
 .pctlrow .schip{flex:1 1 0;min-width:0;height:31px;padding:0 6px;font-size:11px;
   overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .pctlrow .schip.ic{flex:0 0 auto;width:40px;padding:0;font-size:14px}
+.pctlrow .schip.wide{flex:1 1 auto;font-size:12.5px;font-weight:700;color:#fff;
+  background:linear-gradient(180deg,var(--acc),var(--acc2));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45), 0 3px 0 -1px var(--acc2)}
 .prng{flex:1 1 auto;min-width:0;height:30px;-webkit-appearance:none;appearance:none;background:transparent}
 .prng::-webkit-slider-runnable-track{height:7px;border-radius:4px;
   background:linear-gradient(90deg,var(--paper2),var(--acc))}
@@ -603,6 +582,41 @@ body[data-kb="native"] .kb,body[data-kb="off"] .kb{display:none}
 .viewer.on{display:grid}
 .viewer img{max-width:100%;max-height:82vh;border-radius:8px;box-shadow:0 18px 40px -18px #000}
 
+/* 사진 자르기(크롭) — 손가락으로 네모를 끌어 원하는 부분만 남긴다 */
+.cropmask{position:fixed;inset:0;z-index:80;display:none;flex-direction:column;
+  align-items:center;justify-content:center;gap:12px;padding:14px;
+  background:rgba(46,22,36,.92);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.cropmask.on{display:flex}
+.crophead{width:100%;max-width:460px;display:flex;align-items:center;gap:8px;
+  font-family:var(--font-display);font-size:14px;color:#fff2f8}
+.crophead b{flex:1 1 auto;font-weight:400}
+.crophead button{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
+  font-size:12px;color:#fff2f8;background:rgba(255,255,255,.16)}
+.cropstage{position:relative;display:block;line-height:0;max-width:100%;touch-action:none;
+  user-select:none;-webkit-user-select:none;border-radius:8px;overflow:hidden;background:#1d0f17}
+.cropstage img{display:block;max-width:100%;max-height:58vh;width:auto;height:auto;pointer-events:none;
+  -webkit-user-drag:none}
+.cropbox{position:absolute;left:0;top:0;width:100%;height:100%;box-sizing:border-box;
+  box-shadow:0 0 0 9999px rgba(20,8,14,.62);outline:2px solid #fff;outline-offset:-2px;
+  touch-action:none;cursor:move}
+.cropbox::before,.cropbox::after{content:'';position:absolute;pointer-events:none;
+  background:rgba(255,255,255,.36)}
+.cropbox::before{left:33.33%;right:33.33%;top:0;bottom:0;border-left:1px solid rgba(255,255,255,.42);border-right:1px solid rgba(255,255,255,.42);background:none}
+.cropbox::after{top:33.33%;bottom:33.33%;left:0;right:0;border-top:1px solid rgba(255,255,255,.42);border-bottom:1px solid rgba(255,255,255,.42);background:none}
+.cropbox .ch{position:absolute;width:24px;height:24px;border-radius:50%;background:#fff;
+  box-shadow:0 2px 6px rgba(0,0,0,.4);border:3px solid var(--acc)}
+.cropbox .ch.nw{left:3px;top:3px}
+.cropbox .ch.ne{right:3px;top:3px}
+.cropbox .ch.sw{left:3px;bottom:3px}
+.cropbox .ch.se{right:3px;bottom:3px}
+.crophint{margin:0;font-family:var(--font-hand);font-size:12.5px;color:#ffd9e8;text-align:center}
+.cropbar{display:flex;gap:8px;width:100%;max-width:460px}
+.cropbar .cbtn{flex:1 1 0;height:46px;border-radius:16px;font-family:var(--font-display);font-size:13.5px}
+.cropbar .cbtn.ghost{flex:0 0 78px;color:#ffd9e8;background:rgba(255,255,255,.15)}
+.cropbar .cbtn.no{flex:0 0 78px;color:#7a4a5c;background:#fff2f7}
+.cropbar .cbtn.yes{color:#fff;background:linear-gradient(180deg,var(--acc),var(--acc2));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45), 0 3px 0 -1px var(--acc2)}
+
 #fileIn,#bgFileIn,#cstFileIn,#dateIn{position:absolute;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none}
 
 /* ---------------- paper patterns ---------------- */
@@ -780,24 +794,36 @@ body[data-kb="native"] .kb,body[data-kb="off"] .kb{display:none}
 <div class="pctl" id="photoCtl">
   <div class="pctlin">
     <div class="pctlhead">
-      <b id="pctlTitle">📷 사진 꾸미기</b>
+      <b id="pctlTitle">📷 사진</b>
       <span id="pctlLabel" class="plab"></span>
       <button class="x" id="pctlX" aria-label="닫기">✕</button>
     </div>
-    <div class="pctlrow" id="pctlSizes">
-      <button class="schip" type="button" data-ps="0.15">작게</button>
-      <button class="schip" type="button" data-ps="0.45">보통</button>
-      <button class="schip" type="button" data-ps="0.85">크게</button>
+    <div class="pctlrow" id="pctlTools">
+      <button class="schip wide" id="pctlCrop" type="button">✂️ 사진 자르기</button>
     </div>
     <div class="pctlrow" id="pctlPos">
-      <button class="schip" type="button" data-pp="top">⬆ 글 위 그림일기</button>
-      <button class="schip" type="button" data-pp="bottom">⬇ 아래 폴라로이드</button>
-    </div>
-    <div class="pctlrow">
-      <input class="prng" id="pctlRange" type="range" min="0" max="100" step="1" aria-label="사진 크기">
+      <button class="schip" type="button" data-pp="top">⬆ 위</button>
+      <button class="schip" type="button" data-pp="bottom">⬇ 아래</button>
       <button class="schip ic" id="pctlView" type="button" aria-label="사진 크게 보기">🔍</button>
       <button class="schip ic" id="pctlDel" type="button" aria-label="이 사진 빼기">🗑</button>
     </div>
+  </div>
+</div>
+
+<div class="cropmask" id="cropMask" role="dialog" aria-label="사진 자르기">
+  <div class="crophead"><b>✂️ 사진 자르기</b><button id="cropX" type="button" aria-label="닫기">✕</button></div>
+  <div class="cropstage" id="cropStage">
+    <img id="cropImg" alt="자를 사진">
+    <div class="cropbox" id="cropBox">
+      <i class="ch nw" data-h="nw"></i><i class="ch ne" data-h="ne"></i>
+      <i class="ch sw" data-h="sw"></i><i class="ch se" data-h="se"></i>
+    </div>
+  </div>
+  <p class="crophint">손가락으로 네모를 끌어 원하는 부분만 남겨 보세요</p>
+  <div class="cropbar">
+    <button class="cbtn ghost" id="cropReset" type="button">전체</button>
+    <button class="cbtn no" id="cropCancel" type="button">취소</button>
+    <button class="cbtn yes" id="cropApply" type="button">✂️ 자르기</button>
   </div>
 </div>
 
@@ -817,12 +843,13 @@ var SOUND_MODES = {
   honey:     {n:'꿀 키보드',   e:'🍯', tap:['honey_1','honey_2','honey_3','honey_4'],                  op:'honey_op',      eq:'honey_eq'},
   cream:     {n:'생크림',      e:'🍦', tap:['cream_1','cream_2','cream_3','cream_4'],                  op:'cream_op',      eq:'cream_eq'},
   jelly:     {n:'수박 젤리',    e:'🍉', tap:['jelly_1','jelly_2','jelly_3','jelly_4'],                   op:'jelly_op',      eq:'jelly_eq'},
+  icejelly:  {n:'얼먹젤리',    e:'🧊', tap:['icejelly_1','icejelly_2','icejelly_3','icejelly_4','icejelly_5','icejelly_6'], op:'icejelly_op', eq:'icejelly_eq'},
   sponge:    {n:'폭신 스펀지', e:'🧽', tap:['sponge_1','sponge_2','sponge_3','sponge_4'],               op:'sponge_op',     eq:'sponge_eq'},
   pudding:   {n:'쫀득 푸딩',    e:'🍮', tap:['pudding_1','pudding_2','pudding_3','pudding_4'],          op:'pudding_op',    eq:'pudding_eq'},
   bubble:    {n:'물방울',      e:'🫧', tap:['bubble_1','bubble_2','bubble_3','bubble_4'],               op:'bubble_op',     eq:'bubble_eq'},
   mute:      {n:'무음',        e:'🔇', tap:null}
 };
-var SOUND_ORDER = ['latte','jellyberry','seasalt','pinksalt','honey','cream','jelly','sponge','pudding','bubble','mute'];
+var SOUND_ORDER = ['latte','jellyberry','seasalt','pinksalt','honey','cream','jelly','icejelly','sponge','pudding','bubble','mute'];
 
 var app = { sound:'cream' };
 
@@ -836,11 +863,14 @@ function ldel(k){ try{ localStorage.removeItem(k); }catch(e){} }
    ===================================================================== */
 var pools = {};
 var audioBox = document.getElementById('audioBox');
+/* 사파리·홈화면 PWA가 예전 물방울/클립을 캐시로 계속 쓰지 않도록 버전 쿼리를 붙인다 */
+var SND_V = '?v=3';
+function sndUrl(file){ return 'sounds/'+file+'.mp3'+SND_V; }
 function makePool(file,n){
   var arr=[];
   for(var i=0;i<n;i++){
     var a = document.createElement('audio');
-    a.src = 'sounds/'+file+'.mp3';
+    a.src = sndUrl(file);
     a.preload = 'auto';
     a.setAttribute('playsinline','');
     a.volume = .9;
@@ -899,12 +929,19 @@ function reviveAudio(){
   var ctx = getCtx();
   if(!ctx) return;
   if(ctx.state === 'running') return;
-  if(ctx.state === 'interrupted'){ resetCtx(); unlockCtx(); return; }
+  if(ctx.state === 'interrupted'){ resetCtx(); unlockCtx(); if(actx) decodeMode(app.sound); return; }
   try{
     var p = ctx.resume();
-    if(p && p.catch) p.catch(function(){ resetCtx(); unlockCtx(); });
+    if(p && p.catch) p.catch(function(){ resetCtx(); unlockCtx(); if(actx) decodeMode(app.sound); });
     unlockCtx();
-  }catch(e){ resetCtx(); unlockCtx(); }
+  }catch(e){ resetCtx(); unlockCtx(); if(actx) decodeMode(app.sound); }
+  /* resume는 비동기 — 아직 running이 아니면 살아난 뒤 한 번 더 무음으로 깨워 둔다 */
+  setTimeout(function(){
+    try{
+      if(actx && actx.state === 'running'){ unlockCtx(); decodeMode(app.sound); }
+      else if(actx && actx.state !== 'suspended'){ reviveAudio(); }
+    }catch(e){}
+  }, 60);
 }
 function decodeClip(file){
   if(buffers[file] || decoding[file]) return;
@@ -921,7 +958,7 @@ function decodeClip(file){
     }catch(e){ /* 아래 fetch 경로로 */ }
   }
   try{
-    fetch('sounds/' + file + '.mp3').then(function(r){ return r.arrayBuffer(); }).then(function(ab){
+    fetch(sndUrl(file)).then(function(r){ return r.arrayBuffer(); }).then(function(ab){
       try{ rawBuf[file] = ab.slice(0); }catch(e){}          // 컨텍스트를 새로 열 때 다시 쓸 원본
       return new Promise(function(res, rej){ ctx.decodeAudioData(ab, res, rej); });
     }).then(function(buf){
@@ -937,13 +974,13 @@ function decodeMode(id){
   decodeClip(m.op); decodeClip(m.eq);
 }
 function playBuffer(file){
-  var ctx = getCtx();
+  var ctx = actx;
   if(!ctx || !buffers[file]) return false;
   if(ctx.state !== 'running'){
-    if(ctx.state === 'interrupted'){ resetCtx(); ctx = actx; }
-    else { try{ ctx.resume(); }catch(e){} }
+    /* 얼어 있는 순간엔 Web Audio로 밀어붙이지 않고 곷바로 <audio> 폴백에 맡긴다 */
+    reviveAudio();
+    return false;
   }
-  if(!ctx || !buffers[file]) return false;
   try{
     var src = ctx.createBufferSource();
     src.buffer = buffers[file];
@@ -975,6 +1012,7 @@ function playFile(file){
   /* 준비된 오디오 버퍼가 있으면 Web Audio로 (iOS Safari 확실 재생) */
   if(playBuffer(file)) return;
   decodeClip(file);
+  /* 컨텍스트가 running이 아닐 땀엔 이 <audio> 풀 폴백이 지금 바로 울린다 — 무음 없음 */
   playPool(file);
 }
 var tapTurn = 0;
@@ -1010,7 +1048,7 @@ function primeAudio(){
   try{
     var el = document.createElement('audio');
     var m = SOUND_MODES[app.sound];
-    el.src = 'sounds/' + ((m && m.tap) ? m.tap[0] : 'cream_1') + '.mp3';
+    el.src = sndUrl((m && m.tap) ? m.tap[0] : 'cream_1');
     el.preload='auto'; el.muted = true;
     el.setAttribute('playsinline','');
     audioBox.appendChild(el);
@@ -1035,6 +1073,17 @@ window.addEventListener('focus', onBackToLife);
       try{ if(!actx || actx.state !== 'running') reviveAudio(); }catch(e){}
     }, {passive:true});
   }catch(e){}
+});
+/* iOS WebKit은 앱 전환(interrupted) 복귀 뒤 pointerdown만으론 안 풀리고
+   touchend·click 제스처 안에서만 새 컨텍스트/resume이 풀리는 경우가 있다 */
+function reviveOnGesture(){
+  try{
+    if(!actx) getCtx();
+    if(actx && actx.state !== 'running') reviveAudio();
+  }catch(e){}
+}
+['touchend','click','mouseup'].forEach(function(ev){
+  try{ document.addEventListener(ev, reviveOnGesture, {passive:true}); }catch(e){}
 });
 var lastTap = 0;
 
@@ -2658,16 +2707,14 @@ function applyPhotoSize(){
   if(photoStrip) photoStrip.style.setProperty('--pw', polaWidth(cur) + 'px');
 }
 
-/* 글 위 — 그림일기 사진 액자 */
+/* 글 위 — 테두리 없는 둥근 사진 */
 function diaryFrame(src, idx){
   var f = el('div','dframe');
   if(ctlOpen && idx === photoIdx) f.classList.add('on');
-  f.appendChild(el('span','dtape'));
   var ph = el('div','dph');
   var im = el('img','dimg');
   im.src = src; im.alt = '메모 사진 '+(idx+1);
   ph.appendChild(im);
-  ['dc1','dc2','dc3','dc4'].forEach(function(c){ ph.appendChild(el('i','dc '+c)); });
   ph.addEventListener('click', function(){ openPhotoCtl(idx); });
   f.appendChild(ph);
   var dx = el('button','ddel');
@@ -2680,12 +2727,6 @@ function diaryFrame(src, idx){
     removePhoto(idx);
   });
   f.appendChild(dx);
-  var cap = el('div','dcap');
-  var d = el('span','dday'); d.textContent = fmtDiaryDay(cur.updated);
-  cap.appendChild(d);
-  var nx = el('span','dno'); nx.textContent = '#0'+(idx+1);
-  cap.appendChild(nx);
-  f.appendChild(cap);
   return f;
 }
 
@@ -2721,10 +2762,8 @@ function removePhoto(idx){
   toast('사진을 뺐어요');
 }
 
-/* ---- 사진 꾸미기 바 ---- */
-var pctlChips = [];
+/* ---- 사진 바 — ✂️ 자르기 · ⬆ 위 / ⬇ 아래 · 🔍 크게보기 · 🗑 빼기 ---- */
 var pctlPosChips = [];
-var pctlRange = document.getElementById('pctlRange');
 var pctlLabel = document.getElementById('pctlLabel');
 var pctlTitle = document.getElementById('pctlTitle');
 function openPhotoCtl(idx){
@@ -2745,19 +2784,11 @@ function syncPhotoCtl(){
   var show = !!(ctlOpen && cur && cur.photos.length);
   photoCtl.classList.toggle('on', show);
   if(!show) return;
-  var s = photoSizeVal(cur);
-  pctlChips.forEach(function(b){
-    var v = parseFloat(b.getAttribute('data-ps'));
-    b.classList.toggle('on', isFinite(v) && Math.abs(s - v) < .07);
-  });
   pctlPosChips.forEach(function(b){
     b.classList.toggle('on', b.getAttribute('data-pp') === (cur.photoPos === 'bottom' ? 'bottom' : 'top'));
   });
-  if(pctlRange && document.activeElement !== pctlRange){
-    pctlRange.value = String(Math.round(s * 100));
-  }
-  if(pctlLabel) pctlLabel.textContent = photoSizeName(s) + ' · ' + cur.photos.length + '장';
-  if(pctlTitle) pctlTitle.textContent = (photoIdx === 0) ? '📷 사진 꾸미기' : '📷 사진 #0' + (photoIdx + 1);
+  if(pctlLabel) pctlLabel.textContent = (cur.photoPos === 'bottom' ? '아래' : '위') + ' · ' + cur.photos.length + '장';
+  if(pctlTitle) pctlTitle.textContent = '📷 사진 #0' + (photoIdx + 1);
   markPhotoSel();
 }
 function markPhotoSel(){
@@ -2767,57 +2798,163 @@ function markPhotoSel(){
     nodes[i].classList.toggle('on', !!(ctlOpen && i === photoIdx));
   }
 }
-function setPhotoSize(v){
-  if(!cur) return;
-  cur.photoSize = clamp(v, 0, 1);
-  applyPhotoSize();
-  syncPhotoCtl();
-  saveNow();
-}
 function setPhotoPos(p){
   if(!cur) return;
   cur.photoPos = (p === 'bottom') ? 'bottom' : 'top';
   lset('memo_lastppos', cur.photoPos);
   saveNow();
   renderPhotos();
-  toast(cur.photoPos === 'bottom' ? '사진을 아래 폴라로이드로 내렸어요' : '사진을 글 위 그림일기로 올렸어요');
+  toast(cur.photoPos === 'bottom' ? '사진을 아래로 내렸어요' : '사진을 글 위로 올렸어요');
 }
+
+/* ---- 사진 자르기(크롭) — 손가락으로 네모를 끌어 원하는 부분만 남긴다 ---- */
+var cropMask = document.getElementById('cropMask');
+var cropImg = document.getElementById('cropImg');
+var cropStage = document.getElementById('cropStage');
+var cropBox = document.getElementById('cropBox');
+var cropState = null;
+var CROP_MIN = 44;
+function openCrop(idx){
+  if(!cur || !cur.photos.length || !cropMask) return;
+  primeAudio();
+  if(typeof idx === 'number') photoIdx = clamp(idx, 0, cur.photos.length - 1);
+  cropState = { idx: photoIdx, scale: 1, dispW: 0, dispH: 0, box: null, drag: null };
+  cropMask.classList.add('on');
+  cropImg.onload = function(){
+    try{
+      layoutCrop();
+      resetCropBox();
+    }catch(e){}
+  };
+  cropImg.src = cur.photos[photoIdx];
+  setTimeout(function(){ try{ if(cropImg.complete) { layoutCrop(); resetCropBox(); } }catch(e){} }, 30);
+}
+function closeCrop(){
+  if(!cropMask) return;
+  cropMask.classList.remove('on');
+  cropState = null;
+  try{ cropImg.removeAttribute('src'); }catch(e){}
+}
+function layoutCrop(){
+  if(!cropState) return;
+  var r = cropImg.getBoundingClientRect();
+  if(!r.width || !r.height) return;
+  cropState.dispW = r.width;
+  cropState.dispH = r.height;
+  cropState.scale = (cropImg.naturalWidth || r.width) / r.width;
+  cropStage.style.width = Math.round(r.width) + 'px';
+  cropStage.style.height = Math.round(r.height) + 'px';
+}
+function resetCropBox(){
+  if(!cropState || !cropState.dispW) return;
+  setCropBox(0, 0, cropState.dispW, cropState.dispH);
+}
+function setCropBox(x, y, w, h){
+  var S = cropState;
+  if(!S || !S.dispW) return;
+  var W = S.dispW, H = S.dispH;
+  w = Math.max(CROP_MIN, Math.min(w, W));
+  h = Math.max(CROP_MIN, Math.min(h, H));
+  x = Math.max(0, Math.min(x, W - w));
+  y = Math.max(0, Math.min(y, H - h));
+  S.box = { x: x, y: y, w: w, h: h };
+  cropBox.style.left = Math.round(x) + 'px';
+  cropBox.style.top = Math.round(y) + 'px';
+  cropBox.style.width = Math.round(w) + 'px';
+  cropBox.style.height = Math.round(h) + 'px';
+}
+function cropPoint(e){
+  var r = cropStage.getBoundingClientRect();
+  return { x: Math.max(0, Math.min(e.clientX - r.left, cropState.dispW)),
+           y: Math.max(0, Math.min(e.clientY - r.top, cropState.dispH)) };
+}
+if(cropStage){
+  cropStage.addEventListener('pointerdown', function(e){
+    if(!cropState || !cropState.box) return;
+    var p = cropPoint(e);
+    var b = cropState.box;
+    var h = e.target && e.target.getAttribute && e.target.getAttribute('data-h');
+    var inside = p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
+    if(h){ cropState.drag = { mode: h, sx: p.x, sy: p.y, base: b }; }
+    else if(inside){ cropState.drag = { mode: 'move', sx: p.x, sy: p.y, base: b }; }
+    else { cropState.drag = { mode: 'new', sx: p.x, sy: p.y, base: b }; setCropBox(p.x, p.y, CROP_MIN, CROP_MIN); }
+    try{ cropStage.setPointerCapture(e.pointerId); }catch(err){}
+    try{ e.preventDefault(); }catch(err){}
+  }, {passive:false});
+  cropStage.addEventListener('pointermove', function(e){
+    var d = cropState && cropState.drag;
+    if(!d) return;
+    var p = cropPoint(e), b = d.base;
+    if(d.mode === 'move'){ setCropBox(b.x + (p.x - d.sx), b.y + (p.y - d.sy), b.w, b.h); return; }
+    if(d.mode === 'new'){
+      setCropBox(Math.min(d.sx, p.x), Math.min(d.sy, p.y), Math.abs(p.x - d.sx), Math.abs(p.y - d.sy));
+      return;
+    }
+    var x1 = b.x, y1 = b.y, x2 = b.x + b.w, y2 = b.y + b.h;
+    if(d.mode.indexOf('w') >= 0) x1 = Math.min(p.x, x2 - CROP_MIN);
+    if(d.mode.indexOf('e') >= 0) x2 = Math.max(p.x, x1 + CROP_MIN);
+    if(d.mode.indexOf('n') >= 0) y1 = Math.min(p.y, y2 - CROP_MIN);
+    if(d.mode.indexOf('s') >= 0) y2 = Math.max(p.y, y1 + CROP_MIN);
+    setCropBox(x1, y1, x2 - x1, y2 - y1);
+    try{ e.preventDefault(); }catch(err){}
+  }, {passive:false});
+  ['pointerup','pointercancel'].forEach(function(ev){
+    cropStage.addEventListener(ev, function(){ if(cropState) cropState.drag = null; });
+  });
+}
+function applyCrop(){
+  if(!cropState || !cropState.box || !cur) return;
+  var S = cropState, b = S.box, sc = S.scale || 1;
+  var sx = b.x * sc, sy = b.y * sc, sw = b.w * sc, sh = b.h * sc;
+  if(sw < 8 || sh < 8){ toast('자를 영역이 너무 작아요'); return; }
+  var out = Math.min(1, 900 / sw);
+  var c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(sw * out));
+  c.height = Math.max(1, Math.round(sh * out));
+  var ctx = c.getContext('2d');
+  try{
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(cropImg, sx, sy, sw, sh, 0, 0, c.width, c.height);
+  }catch(e){ toast('이 사진은 자를 수 없어요 🥲'); return; }
+  var url = null;
+  try{ url = c.toDataURL('image/jpeg', 0.82); }catch(e){ url = null; }
+  if(!url){ toast('이 사진은 자를 수 없어요 🥲'); return; }
+  var before = cur.photos[S.idx];
+  cur.photos[S.idx] = url;
+  cur.updated = Date.now();
+  curFresh = false;
+  if(!lset('memo_' + cur.id, JSON.stringify(cur))){
+    cur.photos[S.idx] = before;
+    toast('저장 공간이 부족해서 자르지 못했어요');
+    return;
+  }
+  closeCrop();
+  renderPhotos();
+  flashSaved();
+  toast('사진을 잘랐어요 ✂️');
+}
+if(cropMask){
+  cropImg.addEventListener('load', function(){ try{ layoutCrop(); resetCropBox(); }catch(e){} });
+  var crx = document.getElementById('cropX'); if(crx) crx.addEventListener('click', function(){ primeAudio(); closeCrop(); });
+  var crc = document.getElementById('cropCancel'); if(crc) crc.addEventListener('click', function(){ primeAudio(); closeCrop(); });
+  var cra = document.getElementById('cropReset'); if(cra) cra.addEventListener('click', function(){ primeAudio(); resetCropBox(); });
+  var cap2 = document.getElementById('cropApply'); if(cap2) cap2.addEventListener('click', function(){ primeAudio(); applyCrop(); });
+  window.addEventListener('resize', function(){ if(cropState) { try{ layoutCrop(); resetCropBox(); }catch(e){} } });
+}
+
 (function wirePhotoCtl(){
   if(!photoCtl) return;
-  pctlChips = [].slice.call(document.querySelectorAll('#pctlSizes .schip'));
   pctlPosChips = [].slice.call(document.querySelectorAll('#pctlPos .schip'));
-  pctlChips.forEach(function(b){
-    b.addEventListener('click', function(){
-      primeAudio();
-      setPhotoSize(parseFloat(b.getAttribute('data-ps')));
-    });
-  });
   pctlPosChips.forEach(function(b){
     b.addEventListener('click', function(){
       primeAudio();
       setPhotoPos(b.getAttribute('data-pp'));
     });
   });
-  if(pctlRange){
-    pctlRange.addEventListener('input', function(){
-      if(!cur) return;
-      cur.photoSize = clamp((parseInt(pctlRange.value, 10) || 0) / 100, 0, 1);
-      applyPhotoSize();
-      if(pctlLabel) pctlLabel.textContent = photoSizeName(cur.photoSize) + ' · ' + cur.photos.length + '장';
-      pctlChips.forEach(function(b){
-        var v = parseFloat(b.getAttribute('data-ps'));
-        b.classList.toggle('on', isFinite(v) && Math.abs(cur.photoSize - v) < .07);
-      });
-    });
-    pctlRange.addEventListener('change', function(){
-      if(!cur) return;
-      lset('memo_lastpsize', String(cur.photoSize));
-      saveNow();
-      syncPhotoCtl();
-    });
-  }
   var bx = document.getElementById('pctlX');
   if(bx) bx.addEventListener('click', function(){ primeAudio(); closePhotoCtl(); });
+  var bc = document.getElementById('pctlCrop');
+  if(bc) bc.addEventListener('click', function(){ primeAudio(); openCrop(photoIdx); });
   var bv = document.getElementById('pctlView');
   if(bv) bv.addEventListener('click', function(){
     if(!cur || !cur.photos.length) return;
@@ -2828,7 +2965,7 @@ function setPhotoPos(p){
   document.addEventListener('pointerdown', function(e){
     if(!ctlOpen) return;
     var t = e.target;
-    if(t && t.closest && (t.closest('#photoCtl') || t.closest('.dframe') || t.closest('.polaroid'))) return;
+    if(t && t.closest && (t.closest('#photoCtl') || t.closest('#cropMask') || t.closest('.dframe') || t.closest('.polaroid'))) return;
     closePhotoCtl();
   }, true);
 })();
@@ -2892,12 +3029,24 @@ function finishFiles(){
   renderPhotos();
   layoutDock();
   if(filesAdded > 0){
+    var last = cur.photos.length - 1;
+    var one = (filesAdded === 1);
     flashSaved();
-    openPhotoCtl(cur.photos.length - 1);
     primeAudio();
-    toast(cur.photos.length > 1
-      ? '사진 ' + cur.photos.length + '장을 붙였어요 📷 사진을 톡 누르면 크기를 바꿀 수 있어요'
-      : '사진을 붙였어요 📷 사진을 톡 누르면 크기를 바꿀 수 있어요');
+    if(one){
+      /* 한 장만 올렸을 땀엔 바로 자를지 물어본다 — 그대로 넣기도 한 번에 */
+      askConfirm({
+        title: '사진을 자를까요?',
+        sub: '원하는 부분만 남기고 싶으면 ✂️ 자르기를 눌러 주세요',
+        no: '그대로 넣기',
+        yes: '✂️ 자르기',
+        onYes: function(){ openCrop(last); },
+        onNo: function(){ openPhotoCtl(last); }
+      });
+    } else {
+      openPhotoCtl(last);
+      toast('사진 ' + cur.photos.length + '장을 붙였어요 📷 톡 누르면 자르거나 위치를 바꿀 수 있어요');
+    }
   }
   filesAdded = 0;
 }
@@ -4052,21 +4201,41 @@ newBtn2.addEventListener('click', function(){ primeAudio(); startNew(); });
 trashBtn.addEventListener('click', function(){
   if(!cur) return;
   primeAudio();
-  confirmTitle.textContent = '이 일기를 지울까요?';
-  confirmSub.textContent = '지운 일기는 되돌릴 수 없어요';
+  askConfirm({
+    title: '이 일기를 지울까요?',
+    sub: '지운 일기는 되돌릴 수 없어요',
+    no: '취소',
+    yes: '지우기',
+    onYes: function(){
+      if(!cur) return;
+      ldel('memo_'+cur.id);
+      cur = null; curFresh = false;
+      showList();
+      toast('일기를 지웠어요');
+    }
+  });
+});
+var confirmYesBtn = document.getElementById('confirmYes');
+var confirmNoBtn = document.getElementById('confirmNo');
+var confirmAct = null;
+function askConfirm(opt){
+  if(!confirmEl) return;
+  confirmTitle.textContent = opt.title || '';
+  confirmSub.textContent = opt.sub || '';
+  confirmYesBtn.textContent = opt.yes || '확인';
+  confirmNoBtn.textContent = opt.no || '취소';
+  confirmAct = opt;
   confirmEl.classList.add('on');
-});
-document.getElementById('confirmNo').addEventListener('click', function(){
+}
+confirmNoBtn.addEventListener('click', function(){
   confirmEl.classList.remove('on');
+  var a = confirmAct; confirmAct = null;
+  if(a && a.onNo){ try{ a.onNo(); }catch(e){} }
 });
-document.getElementById('confirmYes').addEventListener('click', function(){
+confirmYesBtn.addEventListener('click', function(){
   confirmEl.classList.remove('on');
-  if(!cur) return;
-  ldel('memo_'+cur.id);
-  cur = null; curFresh = false;
-
-  showList();
-  toast('일기를 지웠어요');
+  var a = confirmAct; confirmAct = null;
+  if(a && a.onYes){ try{ a.onYes(); }catch(e){} }
 });
 
 document.addEventListener('visibilitychange', function(){

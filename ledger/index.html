@@ -881,12 +881,13 @@ var SOUND_SETS = {
   honey:     {n:'꿀 키보드',   e:'🍯', tap:['honey_1','honey_2','honey_3','honey_4'],                  op:'honey_op'},
   cream:     {n:'생크림',      e:'🍦', tap:['cream_1','cream_2','cream_3','cream_4'],                  op:'cream_op'},
   jelly:     {n:'수박 젤리',    e:'🍉', tap:['jelly_1','jelly_2','jelly_3','jelly_4'],                   op:'jelly_op'},
+  icejelly:  {n:'얼먹젤리',    e:'🧊', tap:['icejelly_1','icejelly_2','icejelly_3','icejelly_4','icejelly_5','icejelly_6'], op:'icejelly_op'},
   sponge:    {n:'폭신 스펀지', e:'🧽', tap:['sponge_1','sponge_2','sponge_3','sponge_4'],               op:'sponge_op'},
   pudding:   {n:'쫀득 푸딩',    e:'🍮', tap:['pudding_1','pudding_2','pudding_3','pudding_4'],          op:'pudding_op'},
   bubble:    {n:'물방울',      e:'🫧', tap:['bubble_1','bubble_2','bubble_3','bubble_4'],               op:'bubble_op'},
   mute:      {n:'무음',        e:'🔇', tap:null}
 };
-var SOUND_ORDER = ['latte','jellyberry','seasalt','pinksalt','honey','cream','jelly','sponge','pudding','bubble','mute'];
+var SOUND_ORDER = ['latte','jellyberry','seasalt','pinksalt','honey','cream','jelly','icejelly','sponge','pudding','bubble','mute'];
 var SOUND_KEY = 'ledger_sound';
 var SOUND_DEFAULT = 'cream';
 
@@ -961,7 +962,7 @@ var sfx = (function(){
     bufQueued[file] = 1;
     function done(b){ bufQueued[file] = 0; if (b && c === ctx) bufs[file] = b; }
     try {
-      fetch('audio/' + file + '.mp3')
+      fetch('audio/' + file + '.mp3?v=3')
         .then(function(r){ return r.arrayBuffer(); })
         .then(function(ab){
           raws[file] = ab;                              /* 원본은 통째로 남기고 */
@@ -974,6 +975,8 @@ var sfx = (function(){
   function playBuf(file){
     var c = ensureCtx();
     if (!c) return false;
+    /* 복귀 직후·resume 대기 중에는 running이 아니다 — 이번 탭은 <audio> 폴백이 바로 낸다 */
+    if (c.state !== 'running') return false;
     var b = bufs[file];
     if (!b){
       /* 새 컨텍스트에서 다시 디코딩 중이거나 아직 안 받은 클립: 이번 탭은 <audio> 폴백이 낸다 */
@@ -1012,7 +1015,7 @@ var sfx = (function(){
     var els = [];
     for (var i=0;i<n;i++){
       var a = document.createElement('audio');
-      a.src = 'audio/' + file + '.mp3';
+      a.src = 'audio/' + file + '.mp3?v=3';
       a.preload = 'auto';
       a.setAttribute('playsinline','');
       a.volume = 0.9;
@@ -1083,7 +1086,7 @@ var sfx = (function(){
       var m = SOUND_SETS[id];
       if (!m || !m.tap) return;
       primeEl = document.createElement('audio');
-      primeEl.src = 'audio/' + m.tap[0] + '.mp3';
+      primeEl.src = 'audio/' + m.tap[0] + '.mp3?v=3';
       primeEl.preload = 'auto';
       primeEl.muted = true;
       primeEl.setAttribute('playsinline','');
@@ -1098,11 +1101,12 @@ var sfx = (function(){
   function pokeAudio(){
     if (!SND_AC) return;
     var c = ensureCtx();
+    if (c && (c.state === 'interrupted' || c.state === 'closed')) c = rebuildCtx(c.state);
     if (c && c.state !== 'running'){
       try {
         var pr = c.resume();
-        if (pr && pr.catch) pr.catch(function(){});
-      } catch(e){}
+        if (pr && pr.catch) pr.catch(function(){ rebuildCtx('resume-failed'); });
+      } catch(e){ rebuildCtx('resume-throw'); }
       silentPing(c);
       unlocked = true;
     }
