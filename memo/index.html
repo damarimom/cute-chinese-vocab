@@ -112,19 +112,10 @@ body[data-view="list"] .app{padding-bottom:calc(env(safe-area-inset-bottom) + 24
   box-shadow:inset 0 1px 0 rgba(255,255,255,.5), 0 4px 10px -6px var(--acc2)}
 .modepill[hidden]{display:none}
 
-/* 메모지 오른쪽 위 ×— 누르면 확인창을 거쳐 지운다 */
-.paperdel{
-  position:absolute;top:7px;right:7px;z-index:7;width:26px;height:26px;border-radius:50%;
-  display:grid;place-items:center;font-size:12px;line-height:1;color:#b06a86;
-  background:linear-gradient(180deg,rgba(255,255,255,.97),rgba(255,240,247,.92));
-  box-shadow:inset 0 0 0 1px rgba(255,190,215,.85), 0 2px 6px -3px rgba(190,90,130,.8);
-  transition:transform .1s
-}
-.paperdel:active{transform:scale(.88)}
-.paperdel[hidden]{display:none}
+/* 삭제 버튼 — 상단 오른쪽 첫 자리, 글자 알약 */
+.modepill.delpill{color:#c0537a;font-size:12px;padding:0 12px}
 
 /* ---- 읽기(보기) 모드: 누르거나 끌 수 있는 편집 장치를 모두 먹통으로 ---- */
-body[data-mode="read"] .paperdel,
 body[data-mode="read"] .ddel,
 body[data-mode="read"] .polaroid .del,
 body[data-mode="read"] #photoCtl,
@@ -135,8 +126,6 @@ body[data-mode="read"] .kindrow button,
 body[data-mode="read"] .datebtn,
 body[data-mode="read"] .mood{pointer-events:none}
 body[data-mode="read"][data-view="edit"] .dock{display:none}
-/* 수정 모드에선 우상단 × 자리를 비워 둔다 */
-body[data-mode="edit"] .title{padding-right:28px}
 
 /* ---------------- sound row ---------------- */
 .sounds{display:flex;flex-wrap:nowrap;gap:5px;min-width:0;
@@ -820,11 +809,10 @@ body[data-kb="native"] .kb,body[data-kb="off"] .kb{display:none}
   <header class="top">
     <button class="iconbtn" id="backBtn" aria-label="목록으로" hidden>←</button>
     <div class="brand"><b>다이어리</b><span>ASMR DIARY</span></div>
-    <button class="iconbtn" id="settingsBtn" aria-label="설정">⚙️</button>
+    <button class="modepill delpill" id="trashBtn" aria-label="일기 지우기" hidden>삭제</button>
     <button class="modepill" id="modeBtn" aria-label="이 일기 수정하기" hidden>✏️ 수정</button>
-    <button class="iconbtn" id="kbModeBtn" aria-label="기본 키보드 전환" hidden>⌨️</button>
     <button class="iconbtn" id="newBtn" aria-label="새 일기">＋</button>
-    <button class="iconbtn" id="trashBtn" aria-label="일기 지우기" hidden>🗑</button>
+    <button class="iconbtn" id="settingsBtn" aria-label="설정">⚙️</button>
   </header>
 
   <div class="sounds" id="soundRow" role="group" aria-label="ASMR 사운드 선택"></div>
@@ -845,7 +833,6 @@ body[data-kb="native"] .kb,body[data-kb="off"] .kb{display:none}
           <div class="paperbg" id="paperBg" aria-hidden="true"></div>
           <div class="caretbar" id="caretBar" aria-hidden="true"></div>
           <div class="tape"></div>
-          <button class="paperdel" id="paperDel" type="button" aria-label="이 일기 지우기">✕</button>
           <div class="kindrow" id="kindRow"></div>
           <input class="title" id="titleIn" maxlength="60" placeholder="제목 (없어도 괜찮아요)">
           <div class="meta">
@@ -878,7 +865,7 @@ body[data-kb="native"] .kb,body[data-kb="off"] .kb{display:none}
       <button data-act="sticker"><span class="i">🎀</span>스티커</button>
       <button data-act="ink"><span class="i">🖍️</span>글씨색</button>
       <button data-act="paper"><span class="i">🗒️</span>속지</button>
-      <button data-act="settings"><span class="i">⚙️</span>설정</button>
+      <button data-act="keyboard" id="barKb"><span class="i">⌨️</span>키보드</button>
     </div>
     <div class="kb" id="kb">
       <div class="kbtop">
@@ -1445,9 +1432,7 @@ var backBtn  = document.getElementById('backBtn');
 var newBtn   = document.getElementById('newBtn');
 var newBtn2  = document.getElementById('newBtn2');
 var trashBtn = document.getElementById('trashBtn');
-var kbModeBtn= document.getElementById('kbModeBtn');
 var modeBtn  = document.getElementById('modeBtn');
-var paperDel = document.getElementById('paperDel');
 var paperEl  = document.getElementById('paper');
 var paperBg  = document.getElementById('paperBg');
 var caretBar = document.getElementById('caretBar');
@@ -1643,12 +1628,10 @@ function showList(){
   bodyEl.setAttribute('data-view','list');
   editing = false;
   if(modeBtn) modeBtn.hidden = true;
-  if(paperDel) paperDel.hidden = true;
   listView.classList.add('on');
   editView.classList.remove('on');
   backBtn.hidden = true;
   trashBtn.hidden = true;
-  kbModeBtn.hidden = true;
   newBtn.hidden = false;
   cur = null;
   kbReset();
@@ -1662,12 +1645,10 @@ function showList(){
 function showEdit(){
   bodyEl.setAttribute('data-view','edit');
   if(modeBtn) modeBtn.hidden = false;
-  if(paperDel) paperDel.hidden = false;
   listView.classList.remove('on');
   editView.classList.add('on');
   backBtn.hidden = false;
   trashBtn.hidden = !editing;
-  kbModeBtn.hidden = false;
   newBtn.hidden = true;
   applyMode();
 }
@@ -2996,12 +2977,6 @@ function switchKbMode(){
     setTimeout(function(){ focusField(kbFieldNow()); }, 80);
   }
 }
-function toggleKbShown(){
-  if(kbMode === 'native'){ switchKbMode(); return; }
-  if(!kbShown){ wakeKeyboard(kbFieldNow(), {silent:true}); return; }
-  kbShown = false;
-  applyKbMode();
-}
 kbNativeBtn.addEventListener('click', function(ev){
   ev.preventDefault();
   primeAudio(); playSound('tap');
@@ -3013,15 +2988,12 @@ kbCollapse.addEventListener('click', function(ev){
   kbShown = false;
   applyKbMode();
 });
-kbModeBtn.addEventListener('click', function(ev){
-  ev.preventDefault();
-  primeAudio(); playSound('tap');
-  switchKbMode();
-});
+/* 하단 ⌨️ 키보드 — 접혀 있으면 ASMR 키보드를 올리고, 떠 있으면 ASMR ↔ 기본 키보드를 바꾼다 */
 barKb && barKb.addEventListener('click', function(ev){
   ev.preventDefault();
   primeAudio(); playSound('tap');
-  toggleKbShown();
+  if(kbMode === 'custom' && !kbShown){ wakeKeyboard(kbFieldNow(), {silent:true}); return; }
+  switchKbMode();
 });
 
 /* =====================================================================
@@ -3124,7 +3096,7 @@ document.addEventListener('selectionchange', function(){
 
 /* =====================================================================
    메모장을 터치하면 자체 ASMR 키보드가 스르륵 올라온다
-   (⌨️ 버튼 없이도 바로 쓰고, 키보드 오른쪽 위 ⌄ 로 내린다)
+   (하단 ⌨️ 키보드 버튼으로 올리고, 키보드 오른쪽 위 ⌄ 로 내린다)
    ===================================================================== */
 var hitMirror = null;
 function hitBox(){
@@ -5284,7 +5256,7 @@ backBtn.addEventListener('click', function(){ primeAudio(); closeEditor(); });
 newBtn.addEventListener('click', function(){ primeAudio(); startNew(); });
 newBtn2.addEventListener('click', function(){ primeAudio(); startNew(); });
 
-/* 일기 지우기 — 상단 🗑, 메모지 우상단 ×, 목록 카드 오른쪽 아래 ×가 모두 같은 확인창을 거친다 */
+/* 일기 지우기 — 상단 '삭제', 목록 카드 우상단 ×가 같은 확인창을 거친다 */
 function askDeleteById(id){
   if(!id) return;
   primeAudio();
@@ -5306,10 +5278,6 @@ function askDeleteMemo(){
   askDeleteById(cur.id);
 }
 trashBtn.addEventListener('click', askDeleteMemo);
-paperDel && paperDel.addEventListener('click', function(ev){
-  ev.preventDefault(); ev.stopPropagation();
-  askDeleteMemo();
-});
 var confirmYesBtn = document.getElementById('confirmYes');
 var confirmNoBtn = document.getElementById('confirmNo');
 var confirmAct = null;
