@@ -2347,13 +2347,16 @@ function startSpacePad(b, e){
   }, PAD_HOLD);
 }
 function endSpacePad(commit){
+  var hadKey = !!(spacePad.key);
   var wasPad = spacePad.active;
   if(spacePad.timer){ clearTimeout(spacePad.timer); spacePad.timer = null; }
   spacePad.active = false;
   if(spacePad.key){ spacePad.key.classList.remove('pad'); spacePad.key = null; }
   if(kbEl) kbEl.classList.remove('pad');
   spacePad.ax = 0; spacePad.ay = 0;
-  if(!wasPad && commit) kbChar(' ');            // 짧게 탭하면 그냥 띄어쓰기
+  /* 스페이스 키를 짧게 탭했을 때만 한 칸 — 다른 키·다른 곳의 pointerup에는 절대 끼어들지 않는다
+     (예전에는 모든 pointerup마다 공백을 넣어 조합 중인 글자를 풀어 버렸다) */
+  if(hadKey && !wasPad && commit) kbChar(' ');
   return wasPad;
 }
 function spacePadMove(cx, cy){
