@@ -665,15 +665,56 @@ var pools = {};
 var audioBox = document.getElementById('audioBox');
 var SND_DIR = 'sounds/';
 var SND_AC = window.AudioContext || window.webkitAudioContext;
-var actx = null, bufCache = {}, bufQueued = {}, unlocked = false, bufWarm = {};
+var actx = null, bufCache = {}, bufQueued = {}, bufRaw = {}, unlocked = false, bufWarm = {};
+function makeCtx(){ try{ return new SND_AC(); }catch(e){ return null; } }
+/* 제스처 안에서 무음 1프레임을 흘려 출력을 연다 */
+function silentPing(c){
+  if(!c) return;
+  try{
+    var s = c.createBufferSource();
+    s.buffer = c.createBuffer(1, 1, 22050);
+    s.connect(c.destination);
+    s.start(0);
+  }catch(e){}
+}
+/* 디코딩한 AudioBuffer 는 컨텍스트에 묶여 있다. 컨텍스트를 새로 만들면 원본
+   ArrayBuffer(bufRaw)에서 그대로 다시 디코딩해, 미리 받아 둔 소리를 잃지 않는다. */
+function decodeRaw(file, c){
+  if(!c || !bufRaw[file] || bufQueued[file]) return;
+  bufQueued[file] = 1;
+  try{
+    c.decodeAudioData(bufRaw[file].slice(0),
+      function(b){ bufQueued[file] = 0; if(b && c === actx) bufCache[file] = b; },
+      function(){ bufQueued[file] = 0; });
+  }catch(e){ bufQueued[file] = 0; }
+}
+/* iOS는 백그라운드·전화·앱 전환 뒤 컨텍스트를 'interrupted'(또는 'closed')로 얼려
+   둔다. 이때는 resume()이 듣지 않으므로 컨텍스트를 새로 만들고 원본 버퍼를 다시
+   디코딩한다 — 이미 받아 둔 탭 소리는 그대로 이어진다. */
+function rebuildCtx(reason){
+  var old = actx;
+  actx = null; bufCache = {}; bufQueued = {};
+  try{ if(old && old.state !== 'closed' && old.close) old.close(); }catch(e){}
+  actx = makeCtx();
+  if(!actx) return null;
+  silentPing(actx);
+  unlocked = true;
+  for(var f in bufRaw){
+    if(Object.prototype.hasOwnProperty.call(bufRaw, f)) decodeRaw(f, actx);
+  }
+  return actx;
+}
 function ensureCtx(){
   if(!SND_AC) return null;
-  if(!actx){
-    try{ actx = new SND_AC(); }catch(e){ return null; }
-  }
-  if(actx.state !== 'running'){
-    try{ actx.resume(); }catch(e){}
-  }
+  if(!actx){ actx = makeCtx(); if(!actx) return null; }
+  var st = actx.state;
+  if(st === 'running') return actx;
+  if(st === 'interrupted' || st === 'closed') return rebuildCtx(st);
+  /* suspended: resume()을 걸고, 거부되면 컨텍스트를 새로 만든다 */
+  try{
+    var pr = actx.resume();
+    if(pr && pr.catch) pr.catch(function(){ rebuildCtx('resume-failed'); });
+  }catch(e){ rebuildCtx('resume-throw'); }
   return actx;
 }
 /* 클립마다 한 번만 fetch + decode 해 두면, 탭할 때는 seek 없이 즉시 시작한다 */
@@ -683,13 +724,15 @@ function loadBuf(file){
   if(bufQueued[file]) return null;
   var ctx = ensureCtx();
   if(!ctx) return null;
+  if(bufRaw[file]){ decodeRaw(file, ctx); return null; }   /* 컨텍스트만 새로 생겼을 때 */
   bufQueued[file] = 1;
-  function done(b){ bufQueued[file] = 0; if(b) bufCache[file] = b; }
+  function done(b){ bufQueued[file] = 0; if(b && ctx === actx) bufCache[file] = b; }
   try{
     fetch(SND_DIR + file + '.mp3')
       .then(function(r){ return r.arrayBuffer(); })
       .then(function(ab){
-        ctx.decodeAudioData(ab, function(b){ done(b); }, function(){ done(null); });
+        bufRaw[file] = ab;                          /* 원본은 통째로 남겨 두고 */
+        ctx.decodeAudioData(ab.slice(0), function(b){ done(b); }, function(){ done(null); });  /* 디코딩은 사본으로 */
       })
       .catch(function(){ done(null); });
   }catch(e){ done(null); }
@@ -698,8 +741,12 @@ function loadBuf(file){
 function playBuf(file, vol){
   var ctx = ensureCtx();
   if(!ctx) return false;
-  var b = bufCache[file] || loadBuf(file);
-  if(!b) return false;
+  var b = bufCache[file];
+  if(!b){
+    /* 새 컨텍스트에서 다시 디코딩 중이거나 아직 안 받은 클립: 이번 탭은 <audio> 폴백이 낸다 */
+    if(bufRaw[file]) decodeRaw(file, ctx); else loadBuf(file);
+    return false;
+  }
   try{
     var src = ctx.createBufferSource();
     src.buffer = b;
@@ -814,12 +861,38 @@ function primeAudio(){
     if(pr && pr.then) pr.then(function(){ try{ primeEl.pause(); primeEl.currentTime = 0; }catch(e){} }).catch(function(){});
   }catch(e){}
 }
-/* 어떤 제스처든 오디오를 열 수 있게 문서 전체에 건다 (pointerdown만으로는 iOS가 막는다) */
+/* 제스처를 만나면 컨텍스트를 열고, 얼어 있으면 새로 만든다. 무음 1프레임도 이
+   제스처 안에서 흘려 둔다 (iOS: pointerdown 만으로는 막히고, 복귀 뒤에는 얼어 있다) */
+function pokeAudio(){
+  if(!SND_AC) return;
+  var c = ensureCtx();
+  if(c && c.state !== 'running'){
+    try{
+      var pr = c.resume();
+      if(pr && pr.catch) pr.catch(function(){});
+    }catch(e){}
+    silentPing(c);
+    unlocked = true;
+  }
+}
 ['touchstart','touchend','pointerdown','click','keydown'].forEach(function(t){
-  document.addEventListener(t, function(){ ensureCtx(); }, false);
+  document.addEventListener(t, pokeAudio, false);
 });
+/* 앱·페이지로 돌아왔을 때: pageshow · focus · visibilitychange(visible) */
+function resumeAudio(){
+  if(!SND_AC || !actx) return;          /* 아직 한 번도 안 열렸으면 다음 제스처가 연다 */
+  var c = actx;
+  if(c.state === 'running') return;
+  if(c.state === 'interrupted' || c.state === 'closed'){ rebuildCtx(c.state); return; }
+  try{
+    var pr = c.resume();
+    if(pr && pr.catch) pr.catch(function(){ rebuildCtx('resume-failed'); });
+  }catch(e){ rebuildCtx('resume-throw'); }
+}
+window.addEventListener('pageshow', resumeAudio);
+window.addEventListener('focus', resumeAudio);
 document.addEventListener('visibilitychange', function(){
-  if(document.visibilityState === 'visible'){ try{ if(actx && actx.state !== 'running') actx.resume(); }catch(e){} }
+  if(document.visibilityState === 'visible') resumeAudio();
 });
 
 /* ================= tap helper ================= */
