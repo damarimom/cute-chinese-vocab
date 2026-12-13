@@ -638,6 +638,8 @@ function applyPalette(base){
 
   var meta = document.querySelector('meta[name=theme-color]');
   if(meta) meta.setAttribute('content', bg2);
+  /* 웹(iPhone Safari)에서는 상태바 뒤까지 테마 배경으로 채운다: 핑크로 남지 않게 */
+  document.documentElement.style.backgroundColor = bg2;
 
   // swatch selection state
   var sws = document.querySelectorAll('.sw[data-base]');

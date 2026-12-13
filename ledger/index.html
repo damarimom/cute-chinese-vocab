@@ -1208,6 +1208,16 @@ function applyTheme(seed){
   for (var k in pal){
     if (Object.prototype.hasOwnProperty.call(pal, k)) root.style.setProperty(k, pal[k]);
   }
+  /* 웹(iPhone Safari) 상태바 뒤도 지금 테마 배경으로: meta theme-color와 html 배경을
+     함께 바꿔야 핑크로 남지 않는다 */
+  try {
+    var bg = pal['--cream'];
+    if (bg){
+      root.style.backgroundColor = bg;
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', bg);
+    }
+  } catch(e){}
 }
 function setTheme(seed){
   if (!seed) return;
