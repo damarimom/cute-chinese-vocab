@@ -631,7 +631,9 @@ body[data-kb="native"] .kb,body[data-kb="off"] .kb{display:none}
 .cropbar .cbtn.yes{color:#fff;background:linear-gradient(180deg,var(--acc),var(--acc2));
   box-shadow:inset 0 1px 0 rgba(255,255,255,.45), 0 3px 0 -1px var(--acc2)}
 
-#fileIn,#bgFileIn,#cstFileIn,#dateIn,#bkpFileIn{position:absolute;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none}
+#fileIn,#bgFileIn,#cstFileIn,#bkpFileIn{position:absolute;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none}
+.datebtn{position:relative;overflow:hidden}
+#dateIn{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;background:transparent;font-size:16px;-webkit-appearance:none;appearance:none;margin:0;padding:0}
 
 /* ---------------- paper patterns ---------------- */
 .caretbar{position:absolute;width:2px;border-radius:1px;background:var(--acc);z-index:4;
@@ -767,7 +769,7 @@ body[data-kb="native"] .kb,body[data-kb="off"] .kb{display:none}
           <div class="kindrow" id="kindRow"></div>
           <input class="title" id="titleIn" maxlength="60" placeholder="제목 (없어도 괜찮아요)">
           <div class="meta">
-            <button class="datebtn" id="dateBtn" type="button" aria-label="날짜 바꾸기"><span id="metaDate">—</span><i class="cal">📅</i></button>
+            <span class="datebtn" id="dateBtn" role="button" aria-label="날짜 바꾸기"><span id="metaDate">—</span><i class="cal">📅</i><input type="date" id="dateIn" aria-label="날짜 선택"></span>
             <span class="dot"></span>
             <span class="moods" id="moodRow"></span>
             <span class="ok off" id="saveOk">저장됨 ✓</span>
@@ -786,7 +788,6 @@ body[data-kb="native"] .kb,body[data-kb="off"] .kb{display:none}
 <input type="file" id="bgFileIn" accept="image/*">
 <input type="file" id="cstFileIn" accept="image/*">
 <input type="file" id="bkpFileIn" accept=".json,application/json">
-<input type="date" id="dateIn">
 <div id="audioBox" aria-hidden="true"></div>
 <div id="caretMirror" aria-hidden="true"></div>
 
@@ -1501,14 +1502,12 @@ function paintFilters(){
     });
   }
   if(dateBtn && dateIn){
-    dateBtn.addEventListener('click', function(){
-      if(!cur) return;
+    dateIn.addEventListener('pointerdown', function(){
+      if(cur) dateIn.value = cur.date || todayStr();
       primeAudio(); playSound('tap');
-      dateIn.value = cur.date || todayStr();
-      try{
-        if(dateIn.showPicker) dateIn.showPicker();
-        else dateIn.click();
-      }catch(e){ try{ dateIn.click(); }catch(e2){} }
+    });
+    dateIn.addEventListener('focus', function(){
+      if(cur && !dateIn.value) dateIn.value = cur.date || todayStr();
     });
     dateIn.addEventListener('change', function(){
       if(!cur) return;
