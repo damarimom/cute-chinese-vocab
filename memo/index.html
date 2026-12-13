@@ -358,7 +358,7 @@ body[data-view="edit"] .dock{display:block}
 body[data-kb="native"] .kb,body[data-kb="off"] .kb{display:none}
 /* 메모장을 터치해 키보드가 올라올 때 스르륵 */
 @keyframes kbRise{from{transform:translateY(26px);opacity:.35}to{transform:translateY(0);opacity:1}}
-.kb.rise{animation:kbRise .26s cubic-bezier(.2,.9,.3,1)}
+.kb.rise{animation:kbRise .09s ease-out}
 
 .kbtop{display:flex;align-items:center;gap:5px;min-width:0;padding:1px 2px 5px}
 .kblabel{flex:1 1 auto;min-width:0;font-family:'JetBrains Mono',monospace;font-size:8px;
@@ -2602,44 +2602,37 @@ function caretAtPoint(f, cx, cy){
 function wakeKeyboard(f, opt){
   if(kbMode !== 'custom' || kbShown || !f) return false;
   kbShown = true;
-  try{
-    kbEl.classList.remove('rise');
-    void kbEl.offsetWidth;
-    kbEl.classList.add('rise');
-  }catch(e){}
+  kbEl.classList.add('rise');
   applyKbMode();
   if(!(opt && opt.silent)){ try{ primeAudio(); playSound('op'); }catch(e){} }
   var at = (opt && typeof opt.at === 'number') ? opt.at : -1;
   KB.field = f;
   kbReset();
-  setTimeout(function(){
-    try{ f.focus(); }catch(e){}
-    setCaret(f, (at >= 0) ? at : f.value.length);
-    layoutDock();
+  setCaret(f, (at >= 0) ? at : f.value.length);
+  requestAnimationFrame(function(){
     ensureVisible(f);
-    setTimeout(function(){ try{ kbEl.classList.remove('rise'); }catch(e){} }, 360);
-  }, 60);
+    setTimeout(function(){ try{ kbEl.classList.remove('rise'); }catch(e){} }, 120);
+  });
   return true;
 }
-/* 메모지(제목·본문·빈 자리)를 누르면 자동으로 올라온다. 사진·스티커는 예외 */
+/* 메모지(제목·본문·빈 자리)를 누르면 즉시 올라온다. 사진·스티커·버튼은 예외 */
 function memoAreaTouch(e){
   if(kbMode !== 'custom' || kbShown || !cur) return;
   var t = e.target;
   if(!t || !t.closest) return;
   if(t.closest('.stk') || t.closest('.stkbar') || t.closest('.dframe') ||
-     t.closest('.polaroid') || t.closest('#photoCtl')) return;
-  var f, at;
-  if(t === titleIn){
-    f = titleIn;
-    at = caretAtPoint(titleIn, e.clientX, e.clientY);
-  } else {
-    f = bodyIn;
-    at = caretAtPoint(bodyIn, e.clientX, e.clientY);
-    if(at < 0) at = bodyIn.value.length;
-  }
-  wakeKeyboard(f, {at: at});
+     t.closest('.polaroid') || t.closest('#photoCtl') || t.closest('button') ||
+     t.closest('.kind-pill') || t.closest('.date-pill') || t.closest('.mood-row')) return;
+  var f = (t === titleIn) ? titleIn : bodyIn;
+  var cx = e.clientX, cy = e.clientY;
+  wakeKeyboard(f, {at: f.value.length});
+  requestAnimationFrame(function(){
+    var at = caretAtPoint(f, cx, cy);
+    if(at >= 0) setCaret(f, at);
+  });
 }
 paperEl.addEventListener('pointerdown', memoAreaTouch);
+paperEl.addEventListener('click', memoAreaTouch);
 
 /* =====================================================================
    typing (native keyboard mode) / sound on input
