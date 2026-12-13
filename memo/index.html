@@ -677,8 +677,55 @@ function buildMode(id){
   for(var t=0;t<m.tap.length;t++) makePool(m.tap[t],3);   // 4 clips x 3
   makePool(m.op,2);
   makePool(m.eq,2);
+  if(actx) decodeMode(id);
 }
-function playFile(file){
+/* ---- Web Audio: iOS Safari에서도 0ms 지연으로 확실히 재생 ---- */
+var actx = null, buffers = {}, decoding = {}, liveSrc = [];
+function getCtx(){
+  if(actx) return actx;
+  var AC = window.AudioContext || window.webkitAudioContext;
+  if(!AC) return null;
+  try{ actx = new AC(); }catch(e){ actx = null; }
+  return actx;
+}
+function decodeClip(file){
+  if(buffers[file] || decoding[file]) return;
+  var ctx = getCtx();
+  if(!ctx || !ctx.decodeAudioData) return;
+  decoding[file] = 1;
+  try{
+    fetch('sounds/' + file + '.mp3').then(function(r){ return r.arrayBuffer(); }).then(function(ab){
+      return new Promise(function(res, rej){ ctx.decodeAudioData(ab, res, rej); });
+    }).then(function(buf){
+      buffers[file] = buf;
+      delete decoding[file];
+    }).catch(function(){ delete decoding[file]; });
+  }catch(e){ delete decoding[file]; }
+}
+function decodeMode(id){
+  var m = SOUND_MODES[id];
+  if(!m || !m.tap) return;
+  for(var i=0;i<m.tap.length;i++) decodeClip(m.tap[i]);
+  decodeClip(m.op); decodeClip(m.eq);
+}
+function playBuffer(file){
+  var ctx = getCtx();
+  if(!ctx || !buffers[file]) return false;
+  try{
+    if(ctx.state === 'suspended' && ctx.resume) ctx.resume();
+    var src = ctx.createBufferSource();
+    src.buffer = buffers[file];
+    if(ctx.destination) src.connect(ctx.destination);
+    src.start(0);
+    liveSrc.push(src);
+    src.onended = function(){
+      var i = liveSrc.indexOf(src);
+      if(i >= 0) liveSrc.splice(i, 1);
+    };
+    return true;
+  }catch(e){ return false; }
+}
+function playPool(file){
   var p = pools[file];
   if(!p) return;
   var n = p.els.length, a = null;
@@ -692,6 +739,12 @@ function playFile(file){
   try{ a.currentTime = 0; }catch(e){}
   try{ var pr = a.play(); if(pr && pr.catch) pr.catch(function(){}); }catch(e){}
 }
+function playFile(file){
+  /* 준비된 오디오 버퍼가 있으면 Web Audio로 (iOS Safari 확실 재생) */
+  if(playBuffer(file)) return;
+  decodeClip(file);
+  playPool(file);
+}
 var tapTurn = 0;
 function playSound(kind){
   var m = SOUND_MODES[app.sound];
@@ -701,6 +754,10 @@ function playSound(kind){
   playFile(m.tap[(tapTurn++) % m.tap.length]);
 }
 function stopAll(){
+  for(var s2=0;s2<liveSrc.length;s2++){
+    try{ liveSrc[s2].stop(0); }catch(e){}
+  }
+  liveSrc = [];
   for(var f in pools){
     for(var i=0;i<pools[f].els.length;i++){
       try{ pools[f].els[i].pause(); pools[f].els[i].currentTime = 0; }catch(e){}
@@ -711,6 +768,13 @@ var primed = false;
 function primeAudio(){
   if(primed) return;
   primed = true;
+  /* 1) Web Audio 잠금 해제 + 현재 모드 클립 디코딩 */
+  try{
+    var ctx = getCtx();
+    if(ctx && ctx.state === 'suspended' && ctx.resume) ctx.resume();
+    if(ctx) decodeMode(app.sound);
+  }catch(e){}
+  /* 2) <audio> 폴백도 함께 잠금 해제 */
   try{
     var el = document.createElement('audio');
     var m = SOUND_MODES[app.sound];
@@ -722,6 +786,13 @@ function primeAudio(){
     if(pr && pr.then) pr.then(function(){ try{ el.pause(); el.currentTime = 0; }catch(e){} }).catch(function(){});
   }catch(e){}
 }
+/* 첫 제스처 어디서든 오디오 잠금 해제 (iOS는 touchstart/click도 인정) */
+['pointerdown','touchstart','click'].forEach(function(ev){
+  try{ document.addEventListener(ev, primeAudio, {passive:true}); }catch(e){ document.addEventListener(ev, primeAudio, false); }
+});
+document.addEventListener('visibilitychange', function(){
+  if(document.visibilityState === 'visible'){ try{ if(actx && actx.state === 'suspended' && actx.resume) actx.resume(); }catch(e){} }
+});
 var lastTap = 0;
 
 /* ---------------- sound chips ---------------- */
@@ -2327,6 +2398,7 @@ function openSheet(kind){
   sheet.classList.add('on');
   CUR_SHEET = kind;
   if(kind === 'settings'){
+    sheet.classList.add('tall');
     sheetTitle.textContent = '⚙️ 설정';
     renderSection('theme');
     renderSection('kb');
