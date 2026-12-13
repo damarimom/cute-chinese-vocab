@@ -3021,9 +3021,11 @@ function memoAreaTouch(e){
      t.closest('.mood') || t.closest('.mood-row') || t.closest('.kchip')) return;
   var f = (t === titleIn) ? titleIn : bodyIn;
   var cx = e.clientX, cy = e.clientY;
+  /* 키보드가 올라오면 메모지가 위로 밀리므로, 누른 지점을 메모지 안쪽 세로 오프셋으로 미리 잡아 둔다 */
+  var offY = cy - f.getBoundingClientRect().top;
   wakeKeyboard(f, {at: f.value.length});
   requestAnimationFrame(function(){
-    var at = caretAtPoint(f, cx, cy);
+    var at = caretAtPoint(f, cx, f.getBoundingClientRect().top + offY);
     if(at >= 0) setCaret(f, at);
   });
 }
