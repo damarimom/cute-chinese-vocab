@@ -851,6 +851,62 @@ var sfx = (function(){
   if (saved && SOUND_SETS[saved]) id = saved;
   else lsSet(SOUND_KEY, id);   /* 처음 열 때만 기본값을 남겨 둔다 */
   var box = null, primeEl = null, pools = {}, built = null, turn = 0, primed = false;
+  /* iOS 사파리는 pointerdown을 <audio>.play()의 제스처로 인정하지 않는다.
+     AudioContext 가 있으면 디코딩한 버퍼(BufferSource)로 바로 재생하고,
+     없는 웹뷰에서만 아래 <audio> 풀을 폴백으로 쓴다. */
+  var SND_AC = window.AudioContext || window.webkitAudioContext;
+  var ctx = null, bufs = {}, bufQueued = {}, unlocked = false, warmed = {};
+  function ensureCtx(){
+    if (!SND_AC) return null;
+    if (!ctx){
+      try { ctx = new SND_AC(); } catch(e){ return null; }
+    }
+    if (ctx.state !== 'running'){
+      try { ctx.resume(); } catch(e){}
+    }
+    return ctx;
+  }
+  /* 클립당 한 번만 fetch + decode: 탭할 때는 seek 없이 즉시 시작한다 */
+  function loadBuf(file){
+    if (!file) return null;
+    if (bufs[file]) return bufs[file];
+    if (bufQueued[file]) return null;
+    var c = ensureCtx();
+    if (!c) return null;
+    bufQueued[file] = 1;
+    function done(b){ bufQueued[file] = 0; if (b) bufs[file] = b; }
+    try {
+      fetch('audio/' + file + '.mp3')
+        .then(function(r){ return r.arrayBuffer(); })
+        .then(function(ab){
+          c.decodeAudioData(ab, function(b){ done(b); }, function(){ done(null); });
+        })
+        .catch(function(){ done(null); });
+    } catch(e){ done(null); }
+    return null;
+  }
+  function playBuf(file){
+    var c = ensureCtx();
+    if (!c) return false;
+    var b = bufs[file] || loadBuf(file);
+    if (!b) return false;
+    try {
+      var src = c.createBufferSource();
+      src.buffer = b;
+      var g = c.createGain();
+      g.gain.value = 0.9;
+      src.connect(g);
+      g.connect(c.destination);
+      src.start(0);
+      return true;
+    } catch(e){ return false; }
+  }
+  function warmBufs(setId){
+    var m = SOUND_SETS[setId];
+    if (!m || !m.tap) return;
+    for (var t=0;t<m.tap.length;t++) loadBuf(m.tap[t]);
+    loadBuf(m.op);
+  }
 
   function ensureBox(){
     if (box && box.parentNode) return box;
@@ -891,10 +947,11 @@ var sfx = (function(){
     if (box) box.innerHTML = '';
     var m = SOUND_SETS[id];
     if (!m || !m.tap) return;
-    for (var t=0;t<m.tap.length;t++) makePool(m.tap[t], 3);
-    makePool(m.op, 2);
+    for (var t=0;t<m.tap.length;t++){ makePool(m.tap[t], 3); loadBuf(m.tap[t]); }
+    makePool(m.op, 2); loadBuf(m.op);
   }
   function play(file){
+    if (playBuf(file)) return;
     var p = pools[file];
     if (!p) return;
     var a = p.els[p.i];
@@ -915,9 +972,21 @@ var sfx = (function(){
     build();
     play(m.op);
   }
-  /* iOS 사파리는 첫 제스처에서 한 번 재생해 둬야 이후 play()가 막히지 않는다.
-     이 프로브만 따로 띄워 두어 풀을 비울 때 끓기지 않게 한다. */
+  /* 첫 제스처에서 Web Audio 를 열어 두고, 폴백용 <audio> 도 한 번 재생해 둔다. */
   function prime(){
+    var c = ensureCtx();
+    if (c){
+      if (!unlocked){
+        unlocked = true;
+        try {
+          var s = c.createBufferSource();
+          s.buffer = c.createBuffer(1, 1, 22050);
+          s.connect(c.destination);
+          s.start(0);
+        } catch(e){}
+      }
+      if (!warmed[id]){ warmed[id] = 1; warmBufs(id); }
+    }
     if (primed) return;
     primed = true;
     try {
@@ -934,6 +1003,13 @@ var sfx = (function(){
       if (pr && pr.then) pr.then(function(){ try { primeEl.pause(); } catch(e){} }).catch(function(){});
     } catch(e){}
   }
+  /* pointerdown만으로는 iOS가 막으므로 어떤 제스처든 오디오를 열어 둔다 */
+  ['touchstart','touchend','pointerdown','click','keydown'].forEach(function(t){
+    document.addEventListener(t, function(){ ensureCtx(); }, false);
+  });
+  document.addEventListener('visibilitychange', function(){
+    if (document.visibilityState === 'visible'){ try { if (ctx && ctx.state !== 'running') ctx.resume(); } catch(e){} }
+  });
   function set(next){
     if (!SOUND_SETS[next]) return id;
     id = next;

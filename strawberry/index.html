@@ -487,8 +487,66 @@ function applyPalette(base){
 }
 
 /* ================= audio ================= */
+/* iOS 사파리는 pointerdown을 <audio>.play()의 제스처로 인정하지 않아 소리가 막혔다.
+   Web Audio 는 touchstart·touchend·pointerdown 어디서든 바로 나가므로, AudioContext 가
+   있는 브라우저에서는 디코딩한 버퍼(BufferSource)로 재생하고, 없는 웹뷰에서만
+   <audio> 풀을 폴백으로 쓴다. */
 var pools = {};
 var audioBox = document.getElementById('audioBox');
+var SND_DIR = 'sounds/';
+var SND_AC = window.AudioContext || window.webkitAudioContext;
+var actx = null, bufCache = {}, bufQueued = {}, unlocked = false, bufWarm = {};
+function ensureCtx(){
+  if(!SND_AC) return null;
+  if(!actx){
+    try{ actx = new SND_AC(); }catch(e){ return null; }
+  }
+  if(actx.state !== 'running'){
+    try{ actx.resume(); }catch(e){}
+  }
+  return actx;
+}
+/* 클립마다 한 번만 fetch + decode 해 두면, 탭할 때는 seek 없이 즉시 시작한다 */
+function loadBuf(file){
+  if(!file) return null;
+  if(bufCache[file]) return bufCache[file];
+  if(bufQueued[file]) return null;
+  var ctx = ensureCtx();
+  if(!ctx) return null;
+  bufQueued[file] = 1;
+  function done(b){ bufQueued[file] = 0; if(b) bufCache[file] = b; }
+  try{
+    fetch(SND_DIR + file + '.mp3')
+      .then(function(r){ return r.arrayBuffer(); })
+      .then(function(ab){
+        ctx.decodeAudioData(ab, function(b){ done(b); }, function(){ done(null); });
+      })
+      .catch(function(){ done(null); });
+  }catch(e){ done(null); }
+  return null;
+}
+function playBuf(file, vol){
+  var ctx = ensureCtx();
+  if(!ctx) return false;
+  var b = bufCache[file] || loadBuf(file);
+  if(!b) return false;
+  try{
+    var src = ctx.createBufferSource();
+    src.buffer = b;
+    var g = ctx.createGain();
+    g.gain.value = (vol == null ? 0.9 : vol);
+    src.connect(g);
+    g.connect(ctx.destination);
+    src.start(0);
+    return true;
+  }catch(e){ return false; }
+}
+function warmBufs(id){
+  var m = SOUND_MODES[id];
+  if(!m || !m.tap) return;
+  for(var t=0;t<m.tap.length;t++) loadBuf(m.tap[t]);
+  loadBuf(m.op); loadBuf(m.eq);
+}
 function makePool(file, n){
   var arr = [];
   for(var i=0;i<n;i++){
@@ -514,14 +572,15 @@ function buildMode(id){
   pools = {};
   var m = SOUND_MODES[id];
   if(!m || !m.tap) return;
-  for(var t=0;t<m.tap.length;t++) makePool(m.tap[t], 3);
-  makePool(m.op, 3);
-  makePool(m.eq, 3);
+  for(var t=0;t<m.tap.length;t++){ makePool(m.tap[t], 3); loadBuf(m.tap[t]); }
+  makePool(m.op, 3); loadBuf(m.op);
+  makePool(m.eq, 3); loadBuf(m.eq);
 }
 /* Take an element that is already idle, so a run of quick taps never waits on a
    seek. currentTime is only rewound on a clip that has a position to rewind;
    touching it on a fresh element is what cost a few milliseconds per tap. */
 function playFile(file){
+  if(playBuf(file)) return;   /* Web Audio 먼저: seek도, 제스처 게이트도 없다 */
   var p = pools[file];
   if(!p) return;
   var els = p.els, n = els.length, a = null, k;
@@ -554,7 +613,22 @@ function stopAll(){
 var primed = false;
 var primeEl = null;
 function primeAudio(){
-  // first gesture only: warm up an isolated element so Safari lets later play() calls through.
+  var ctx = ensureCtx();
+  if(ctx){
+    if(!unlocked){
+      unlocked = true;
+      // 무음 1프레임을 이 제스처 안에서 한 번 흘려 두면 가장 오래된 iOS에서도 출력이 열린다
+      try{
+        var s = ctx.createBufferSource();
+        s.buffer = ctx.createBuffer(1, 1, 22050);
+        s.connect(ctx.destination);
+        s.start(0);
+      }catch(e){}
+    }
+    var sid = state.sound;
+    if(!bufWarm[sid]){ bufWarm[sid] = 1; warmBufs(sid); }
+  }
+  // fallback <audio> path: warm up an isolated element so Safari lets later play() calls through.
   // It is kept out of the pools on purpose, so pausing it cannot cut off a real tap sound.
   if(primed) return;
   primed = true;
@@ -570,6 +644,13 @@ function primeAudio(){
     if(pr && pr.then) pr.then(function(){ try{ primeEl.pause(); primeEl.currentTime = 0; }catch(e){} }).catch(function(){});
   }catch(e){}
 }
+/* 어떤 제스처든 오디오를 열 수 있게 문서 전체에 건다 (pointerdown만으로는 iOS가 막는다) */
+['touchstart','touchend','pointerdown','click','keydown'].forEach(function(t){
+  document.addEventListener(t, function(){ ensureCtx(); }, false);
+});
+document.addEventListener('visibilitychange', function(){
+  if(document.visibilityState === 'visible'){ try{ if(actx && actx.state !== 'running') actx.resume(); }catch(e){} }
+});
 
 /* ================= tap helper ================= */
 /* The sound and colour rows scroll sideways, so a chip must not fire on a swipe
