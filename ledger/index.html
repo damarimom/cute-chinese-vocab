@@ -578,6 +578,23 @@ html[data-wide] .wrap{max-width:820px;}
 .pad-quick .key{height:34px;}
 
 /* ============ settings sheet ============ */
+/* ---------- 설정 아코디언 (접었다 펴는 줄) ---------- */
+.acc{margin:0 0 8px; border:1.5px solid var(--line); border-radius:16px; background:var(--card); overflow:hidden; transition:border-color .2s, box-shadow .2s;}
+.acc.open{border-color:var(--accent-4); box-shadow:0 8px 18px rgba(var(--sh),.12);}
+.acc-h{display:flex; align-items:center; gap:8px; width:100%; padding:13px 12px; border:0; background:transparent; font-family:var(--font-read); font-size:13px; font-weight:700; color:var(--ink); cursor:pointer; text-align:left; -webkit-tap-highlight-color:transparent;}
+.acc-h:active{background:rgba(var(--sh),.06);}
+.acc-i{flex:none; font-size:14px; line-height:1;}
+.acc-t{flex:none; letter-spacing:-.01em;}
+.acc-v{margin-left:auto; max-width:48%; font-size:10.5px; font-weight:700; color:var(--accent-ink); background:var(--accent-wash); border:1px solid var(--accent-4); padding:3px 8px; border-radius:999px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.acc-v:empty{display:none;}
+@media (prefers-color-scheme: dark){ .acc-v{color:var(--accent-ink-dk);} }
+.acc-c{flex:none; width:14px; height:14px; position:relative; margin-left:6px; opacity:.75;}
+.acc-c::before{content:''; position:absolute; left:3px; top:2px; width:7px; height:7px; border-right:1.8px solid var(--soft); border-bottom:1.8px solid var(--soft); transform:rotate(45deg); transition:transform .22s ease, top .22s ease;}
+.acc.open .acc-c::before{transform:rotate(-135deg); top:5px;}
+.acc-b{padding:2px 12px 13px;}
+.acc-b[hidden]{display:none;}
+@keyframes accIn{from{opacity:0; transform:translateY(-5px)} to{opacity:1; transform:translateY(0)}}
+.acc.open .acc-b{animation:accIn .22s ease-out;}
 .set-sec{margin:0 0 17px;}
 .set-h{display:flex; align-items:center; gap:5px; margin:0 0 9px; font-size:10.5px; font-weight:700; letter-spacing:.1em; color:var(--soft);}
 .swatches{display:flex; flex-wrap:wrap; gap:10px; align-items:center;}
@@ -2484,25 +2501,33 @@ var TAB_EMOJI = { ledger:'💸', cal:'📅', wish:'🎀', savings:'🐷' };
 var CAT_EMOJI = ['🍮','🍰','🧸','🎀','🍓','🌸','🐾','✨','🧴','💊','🚕','🎮','🍜','☕','💄','🐟'];
 
 function openSettings(){
+  function accSec(id, icon, title, valId, body){
+    return '<div class="acc" data-acc="' + id + '">' +
+      '<button type="button" class="acc-h" aria-expanded="false" aria-controls="accB-' + id + '">' +
+        '<span class="acc-i" aria-hidden="true">' + icon + '</span>' +
+        '<span class="acc-t">' + title + '</span>' +
+        '<span class="acc-v" id="' + valId + '"></span>' +
+        '<span class="acc-c" aria-hidden="true"></span>' +
+      '</button>' +
+      '<div class="acc-b" id="accB-' + id + '" hidden>' + body + '</div>' +
+    '</div>';
+  }
   var html = sheetHead('설정') +
-    '<div class="set-sec"><p class="set-h">🎨 테마 색상</p>' +
+    accSec('theme','🎨','테마 색상','accThemeV',
       '<div class="swatches" id="swRow"></div>' +
-      '<p class="sw-lab" id="swLab"></p>' +
-    '</div>' +
-    '<div class="set-sec"><p class="set-h">🔤 글꼴</p>' +
+      '<p class="sw-lab" id="swLab"></p>') +
+    accSec('font','🔤','글꼴','accFontV',
       '<div class="font-grid" id="fontGrid" role="group" aria-label="글꼴 선택"></div>' +
-      '<p class="tinyhint">앱 전체 글씨가 바로 바뀌어요 · 숫자도 함께 바뀝니다</p>' +
-    '</div>' +
-    '<div class="set-sec"><p class="set-h">🔔 화면 · 프라이버시</p>' +
+      '<p class="tinyhint">앱 전체 글씨가 바로 바뀌어요 · 숫자도 함께 바뀝니다</p>') +
+    accSec('view','🔔','화면 · 프라이버시','accViewV',
       '<button type="button" class="sw" id="swSnow"><span class="sw-ico">❄️</span>눈 내리는 효과<span class="sw-t"></span></button>' +
-      '<button type="button" class="sw" id="swHide"><span class="sw-ico">👀</span>비공개 가리기<span class="sw-t"></span></button>' +
-    '</div>' +
-    '<div class="set-sec"><p class="set-h">🔊 키패드 소리</p>' +
+      '<button type="button" class="sw" id="swHide"><span class="sw-ico">👀</span>비공개 가리기<span class="sw-t"></span></button>') +
+    accSec('sound','🔊','키패드 소리','accSndV',
       '<div class="snd-grid" id="sndGrid" role="group" aria-label="키패드 소리 선택"></div>' +
-      '<p class="tinyhint">금액 키패드를 누를 때 나는 소리예요 · 계산기와 같은 릴스 ASMR 타건음</p>' +
-    '</div>' +
-    '<div class="set-sec"><p class="set-h">📌 첫 화면</p><div class="pick-list" id="startRow"></div></div>' +
-    '<div class="set-sec"><p class="set-h">🏷️ 카테고리</p>' +
+      '<p class="tinyhint">금액 키패드를 누를 때 나는 소리예요 · 계산기와 같은 릴스 ASMR 타건음</p>') +
+    accSec('start','📌','첫 화면','accStartV',
+      '<div class="pick-list" id="startRow"></div>') +
+    accSec('cats','🏷️','카테고리','accCatV',
       '<div class="cat-manage" id="catManage"></div>' +
       '<div class="mk">' +
         '<label class="field" style="margin-bottom:9px"><span>새 카테고리 이름</span><input class="inp" id="ncName" maxlength="10" placeholder="예) 디저트, 미용실"></label>' +
@@ -2513,20 +2538,51 @@ function openSettings(){
           '<button type="button" class="btn primary" id="ncAdd" style="flex:1">＋ 카테고리 만들기</button>' +
         '</div>' +
         '<p class="tinyhint">기본 6개에 더해 최대 10개까지 만들 수 있어요.</p>' +
-      '</div>' +
-    '</div>' +
-    '<div class="set-sec"><p class="set-h">🗑️ 데이터</p>' +
+      '</div>') +
+    accSec('data','🗑️','데이터','accDataV',
       '<button type="button" class="btn danger" id="allWipeBtn" style="width:100%" aria-expanded="false">전체 비우기 (가계부·위시·저축)</button>' +
       '<div id="allWipeBox"></div>' +
-      '<p class="tinyhint">예시 데이터를 싹 지우고 빈 가계부로 시작해요 · 되돌릴 수 없어요</p>' +
-    '</div>';
+      '<p class="tinyhint">예시 데이터를 싹 지우고 빈 가계부로 시작해요 · 되돌릴 수 없어요</p>');
 
   openSheet(html, function(root){
     var newEmoji = '🍮';
 
+    /* 접힌 줄을 하나만 펼치는 아코디언 */
+    function wireAcc(){
+      var secs = $$('.acc', root);
+      secs.forEach(function(sec){
+        var h = $('.acc-h', sec);
+        var b = $('.acc-b', sec);
+        if (!h || !b) return;
+        h.addEventListener('click', function(){
+          var wasOpen = sec.classList.contains('open');
+          secs.forEach(function(s){
+            s.classList.remove('open');
+            var bb = $('.acc-b', s), hh = $('.acc-h', s);
+            if (bb) bb.hidden = true;
+            if (hh) hh.setAttribute('aria-expanded', 'false');
+          });
+          if (!wasOpen){
+            sec.classList.add('open');
+            b.hidden = false;
+            h.setAttribute('aria-expanded', 'true');
+            setTimeout(function(){ try{ sec.scrollIntoView({ block:'nearest', behavior:'smooth' }); }catch(e){} }, 30);
+          }
+        });
+      });
+    }
+    wireAcc();
+
     function syncSwitches(){
       $('#swSnow', root).classList.toggle('on', snowAPI.isOn());
       $('#swHide', root).classList.toggle('on', hideMode);
+      var vv = $('#accViewV', root);
+      if (vv){
+        var bits = [];
+        if (snowAPI.isOn()) bits.push('❄️ 눈');
+        if (hideMode) bits.push('👀 가리기');
+        vv.textContent = bits.length ? bits.join(' · ') : '기본';
+      }
     }
     function drawSw(){
       var row = $('#swRow', root);
@@ -2538,6 +2594,7 @@ function openSettings(){
       }).join('') +
       '<label class="sw-dot custom' + (isPreset ? '' : ' is-on') + '" aria-label="직접 고르기"><span>🎨</span><input type="color" id="ncTheme" value="' + themeColor + '"></label>';
       $('#swLab', root).textContent = nm + ' · ' + String(themeColor).toUpperCase();
+      var tv = $('#accThemeV', root); if (tv) tv.textContent = nm;
       $$('[data-theme]', row).forEach(function(b){
         b.addEventListener('click', function(){ setTheme(b.getAttribute('data-theme')); drawSw(); });
       });
@@ -2550,6 +2607,7 @@ function openSettings(){
     function drawStart(){
       var cur = lsGet(K.start) || '';
       var row = $('#startRow', root);
+      var sv0 = $('#accStartV', root); if (sv0) sv0.textContent = (cur === '' ? '마지막 화면' : TAB_NAME[cur]);
       row.innerHTML = TABS.map(function(t){
         return '<button type="button" data-start="' + t + '" class="' + (cur === t ? 'is-on' : '') + '"><b>' + TAB_EMOJI[t] + '</b>' + TAB_NAME[t] + '<span class="k">' + (cur === t ? '고정됨' : '') + '</span></button>';
       }).join('') +
@@ -2575,6 +2633,7 @@ function openSettings(){
     function drawCats(){
       var wrap = $('#catManage', root);
       var list = customCats();
+      var cv0 = $('#accCatV', root); if (cv0) cv0.textContent = list.length ? (list.length + '개 직접') : '기본 6개';
       if (!list.length){
         wrap.innerHTML = '<p class="tinyhint" style="margin:0">직접 만든 카테고리가 아직 없어요.</p>';
         return;
@@ -2609,6 +2668,7 @@ function openSettings(){
         var on = (cur === k);
         return '<button type="button" class="snd-chip' + (on ? ' is-on' : '') + '" data-snd="' + k + '" aria-pressed="' + (on ? 'true' : 'false') + '"><span class="e">' + m.e + '</span>' + m.n + '</button>';
       }).join('');
+      var av = $('#accSndV', root); if (av) av.textContent = (cur === 'mute' ? '🔇 무음' : SOUND_SETS[cur].e + ' ' + SOUND_SETS[cur].n);
     }
 
     function drawFont(){
@@ -2619,6 +2679,7 @@ function openSettings(){
         var on = (f.k === cur);
         return '<button type="button" class="font-chip' + (on ? ' is-on' : '') + '" data-font="' + f.k + '" aria-pressed="' + (on ? 'true' : 'false') + '" style="font-family:' + f.f + '">' + esc(f.n) + '<small>' + esc(f.d) + '</small></button>';
       }).join('');
+      var fv = $('#accFontV', root); if (fv) fv.textContent = (fontByKey(cur) || FONTS[0]).n;
     }
 
     drawSw(); drawStart(); drawEmo(); drawCats(); drawSnd(); drawFont(); syncSwitches();
