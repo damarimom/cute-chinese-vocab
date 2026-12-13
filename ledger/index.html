@@ -15,7 +15,7 @@
 <!-- 웹폰트: 🔤 글꼴에서 고른 글씨가 iPhone Safari에서도 실제로 보이도록 (미니앱 원본에는 넣지 않는다) -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gaegu:wght@400;700&family=Nanum+Pen+Script&family=Do+Hyeon&family=Hahmlet:wght@400..900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700&family=Black+Han+Sans&family=Bodoni+Moda:wght@400..700&family=Do+Hyeon&family=Gaegu:wght@400;700&family=Hahmlet:wght@400..900&family=Hi+Melody&family=JetBrains+Mono:wght@400;500;700&family=Jua&family=Kirang+Haerang&family=Nanum+Brush+Script&family=Nanum+Pen+Script&family=Press+Start+2P&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
 <style>
@@ -617,7 +617,7 @@ html[data-wide] .wrap{max-width:820px;}
 @media (prefers-color-scheme: dark){ .snd-chip.is-on{color:var(--accent-ink-dk);} }
 .font-grid{display:flex; flex-wrap:wrap; gap:6px;}
 .font-chip{display:inline-flex; flex-direction:column; align-items:flex-start; gap:1px; min-width:0; border:1.5px solid var(--line); background:var(--card); color:var(--ink); font-size:15px; line-height:1.25; padding:7px 11px 6px; border-radius:14px; cursor:pointer; transition:transform .16s, background .18s, border-color .18s, color .18s;}
-.font-chip small{font-family:var(--font-read); font-size:9.5px; font-weight:700; letter-spacing:.06em; color:var(--soft);}
+.font-chip small{font-family:'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif; font-size:9.5px; font-weight:700; letter-spacing:.06em; color:var(--soft);}
 .font-chip:active{transform:scale(.95);}
 .font-chip.is-on{background:linear-gradient(180deg,var(--accent-light),var(--accent-soft)); border-color:var(--accent-4); box-shadow:0 4px 10px rgba(var(--sh),.22);}
 .font-chip.is-on small{color:var(--accent-ink);}
@@ -1059,13 +1059,21 @@ var sfx = (function(){
    미니앱은 앱이 들고 있는 이름 글꼴을, GitHub Pages 쪽은 <head>의 웹폰트 CDN을 쓴다. */
 var FONT_KEY = 'ledger_font';
 var FONTS = [
-  {k:'pretendard', n:'Pretendard', d:'깔끔',   f:"'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif"},
-  {k:'jua',        n:'Jua',        d:'동글',   f:"'Jua', 'Pretendard', sans-serif"},
-  {k:'gaegu',      n:'Gaegu',      d:'손글씨', f:"'Gaegu', 'Pretendard', cursive"},
-  {k:'nanumpen',   n:'Nanum Pen',  d:'펜글씨', f:"'Nanum Pen Script', 'Nanum Pen', 'Gaegu', cursive"},
-  {k:'galmuri',    n:'Galmuri11',  d:'픽셀',   f:"'Galmuri11', 'Jua', monospace"},
-  {k:'hahmlet',    n:'Hahmlet',    d:'명조',   f:"'Hahmlet', 'Nanum Myeongjo', serif"},
-  {k:'dohyeon',    n:'Do Hyeon',   d:'도현',   f:"'Do Hyeon', 'Jua', sans-serif"}
+  {k:'pretendard', n:'Pretendard',  d:'깔끔',   f:"'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif"},
+  {k:'jua',        n:'Jua',         d:'동글',   f:"'Jua', 'Pretendard', sans-serif"},
+  {k:'gaegu',      n:'Gaegu',       d:'손글씨', f:"'Gaegu', 'Pretendard', cursive"},
+  {k:'nanumpen',   n:'Nanum Pen',   d:'펜글씨', f:"'Nanum Pen Script', 'Nanum Pen', 'Gaegu', cursive"},
+  {k:'nanumbrush', n:'Nanum Brush', d:'붓글씨', f:"'Nanum Brush Script', 'Gaegu', cursive"},
+  {k:'galmuri',    n:'Galmuri11',   d:'픽셀',   f:"'Galmuri11', 'Jua', monospace"},
+  {k:'hahmlet',    n:'Hahmlet',     d:'명조',   f:"'Hahmlet', 'Nanum Myeongjo', serif"},
+  {k:'dohyeon',    n:'Do Hyeon',    d:'간판',   f:"'Do Hyeon', 'Jua', sans-serif"},
+  {k:'hanna',      n:'Hanna',       d:'손맛',   f:"'Hanna', 'Hi Melody', 'Gaegu', cursive"},
+  {k:'blackhan',   n:'Black Han',   d:'굵은제목', f:"'Black Han Sans', 'Jua', sans-serif"},
+  {k:'kirang',     n:'Kirang',      d:'삐뚤체', f:"'Kirang Haerang', 'Gaegu', cursive"},
+  {k:'jetbrains',  n:'JetBrains',   d:'고정폭', f:"'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace"},
+  {k:'pressstart', n:'Press Start', d:'게임픽셀', f:"'Press Start 2P', 'JetBrains Mono', monospace"},
+  {k:'bodoni',     n:'Bodoni',      d:'명품숫자', f:"'Bodoni Moda', 'Hahmlet', serif"},
+  {k:'barlow',     n:'Barlow',      d:'좁은숫자', f:"'Barlow Condensed', 'JetBrains Mono', sans-serif"}
 ];
 function fontByKey(k){
   for (var i=0;i<FONTS.length;i++){ if (FONTS[i].k === k) return FONTS[i]; }

@@ -13,7 +13,7 @@
 <!-- 웹폰트: 🔤 글꼴에서 고른 글씨가 iPhone Safari에서도 실제로 보이도록 (미니앱 원본에는 넣지 않는다) -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gaegu:wght@400;700&family=Nanum+Pen+Script&family=Do+Hyeon&family=Hahmlet:wght@400..900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700&family=Black+Han+Sans&family=Bodoni+Moda:wght@400..700&family=Do+Hyeon&family=Gaegu:wght@400;700&family=Hahmlet:wght@400..900&family=Hi+Melody&family=JetBrains+Mono:wght@400;500;700&family=Jua&family=Kirang+Haerang&family=Nanum+Brush+Script&family=Nanum+Pen+Script&family=Press+Start+2P&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
 <title>딸기우유 ASMR 계산기</title>
@@ -144,7 +144,9 @@ button{-webkit-appearance:none;appearance:none;font-family:inherit;font-size:inh
 .fp-head .x{margin-left:auto;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;
   font-size:12px;color:var(--ink-soft);background:rgba(255,255,255,.95);
   box-shadow:inset 0 0 0 1.5px var(--padEdge);cursor:pointer}
-.fp-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:11px}
+.fp-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:11px;
+  max-height:min(50vh,360px);overflow-y:auto;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;padding-bottom:2px}
 .fp{display:flex;flex-direction:column;align-items:flex-start;gap:0;min-width:0;text-align:left;
   padding:8px 10px 7px;border-radius:15px;line-height:1.2;color:var(--ink-strong);
   background:rgba(255,255,255,.94);box-shadow:inset 0 0 0 1.5px var(--padEdge);
@@ -152,7 +154,7 @@ button{-webkit-appearance:none;appearance:none;font-family:inherit;font-size:inh
 .fp.down{transform:scale(.97)}
 .fp b{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   font-weight:400;font-size:17px}
-.fp small{font-family:var(--font-read);font-size:9.5px;font-weight:700;letter-spacing:.04em;color:var(--ink-soft)}
+.fp small{font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif;font-size:9.5px;font-weight:700;letter-spacing:.04em;color:var(--ink-soft)}
 .fp.on{background:linear-gradient(180deg,#fff 0%,var(--op1) 100%);
   box-shadow:inset 0 0 0 2px var(--acc2), 0 4px 10px -6px var(--opGlow)}
 .fp:last-child{grid-column:1 / -1}
@@ -473,13 +475,21 @@ var state = { base:'#ff9ec4', sound:'latte', rate:198 };
 /* 계산기 전체(--font-read/-title/-mono)를 고른 글꼴 하나로 바꾼다.
    미니앱은 앱이 들고 있는 이름 글꼴을, GitHub Pages 쪽은 <head>의 웹폰트 CDN을 쓴다. */
 var FONTS = [
-  {k:'pretendard', n:'Pretendard', d:'깔끔',   f:"'Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif"},
-  {k:'jua',        n:'Jua',        d:'동글',   f:"'Jua','Pretendard',sans-serif"},
-  {k:'gaegu',      n:'Gaegu',      d:'손글씨', f:"'Gaegu','Pretendard',cursive"},
-  {k:'nanumpen',   n:'Nanum Pen',  d:'펜글씨', f:"'Nanum Pen Script','Nanum Pen','Gaegu',cursive"},
-  {k:'galmuri',    n:'Galmuri11',  d:'픽셀',   f:"'Galmuri11','Jua',monospace"},
-  {k:'hahmlet',    n:'Hahmlet',    d:'명조',   f:"'Hahmlet','Nanum Myeongjo',serif"},
-  {k:'dohyeon',    n:'Do Hyeon',   d:'도현',   f:"'Do Hyeon','Jua',sans-serif"}
+  {k:'pretendard', n:'Pretendard',    d:'깔끔',   f:"'Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif"},
+  {k:'jua',        n:'Jua',           d:'동글',   f:"'Jua','Pretendard',sans-serif"},
+  {k:'gaegu',      n:'Gaegu',         d:'손글씨', f:"'Gaegu','Pretendard',cursive"},
+  {k:'nanumpen',   n:'Nanum Pen',     d:'펜글씨', f:"'Nanum Pen Script','Nanum Pen','Gaegu',cursive"},
+  {k:'nanumbrush', n:'Nanum Brush',   d:'붓글씨', f:"'Nanum Brush Script','Gaegu',cursive"},
+  {k:'galmuri',    n:'Galmuri11',     d:'픽셀',   f:"'Galmuri11','Jua',monospace"},
+  {k:'hahmlet',    n:'Hahmlet',       d:'명조',   f:"'Hahmlet','Nanum Myeongjo',serif"},
+  {k:'dohyeon',    n:'Do Hyeon',      d:'간판',   f:"'Do Hyeon','Jua',sans-serif"},
+  {k:'hanna',      n:'Hanna',         d:'손맛',   f:"'Hanna','Hi Melody','Gaegu',cursive"},
+  {k:'blackhan',   n:'Black Han',     d:'굵은제목', f:"'Black Han Sans','Jua',sans-serif"},
+  {k:'kirang',     n:'Kirang',        d:'삐뚤체', f:"'Kirang Haerang','Gaegu',cursive"},
+  {k:'jetbrains',  n:'JetBrains',     d:'고정폭', f:"'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace"},
+  {k:'pressstart', n:'Press Start',   d:'게임픽셀', f:"'Press Start 2P','JetBrains Mono',monospace"},
+  {k:'bodoni',     n:'Bodoni',        d:'명품숫자', f:"'Bodoni Moda','Hahmlet',serif"},
+  {k:'barlow',     n:'Barlow',        d:'좁은숫자', f:"'Barlow Condensed','JetBrains Mono',sans-serif"}
 ];
 var FONT_KEY = 'calc_font';
 function fontByKey(k){
