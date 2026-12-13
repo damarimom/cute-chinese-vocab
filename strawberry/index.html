@@ -4,16 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffeaf3">
-<title>딸기우유 ASMR 계산기</title>
-<link rel="icon" href="favicon.png" sizes="32x32">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="딸기계산기">
+<meta name="application-name" content="딸기계산기">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="딸기계산기">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="application-name" content="딸기계산기">
-<meta name="description" content="딸기우유 감성 ASMR 계산기">
+<title>딸기우유 ASMR 계산기</title>
 <style>
 /* ---------------- base ---------------- */
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -39,7 +36,7 @@ button{-webkit-appearance:none;appearance:none;font-family:inherit;font-size:inh
   --ink:#7a4a5c; --ink-strong:#5d3243; --ink-soft:#a98595; --on-acc:#ffffff;
   --ring:rgba(255,255,255,.75);
   /* pink backlight under the ice keycaps */
-  --led:rgba(255,160,200,.55); --led2:#ff9ec4; --ledFlash:rgba(255,200,225,.9);
+  --led:rgba(255,160,200,.55); --ledSoft:rgba(255,160,200,.26); --led2:#ff9ec4; --ledFlash:rgba(255,200,225,.9);
 }
 
 /* ---------------- background ---------------- */
@@ -84,8 +81,10 @@ button{-webkit-appearance:none;appearance:none;font-family:inherit;font-size:inh
   font-family:'Pretendard',sans-serif;font-weight:700;font-size:11.5px;color:var(--ink-soft);white-space:nowrap;
   background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(255,255,255,.62));
   box-shadow:inset 0 1px 0 #fff, 0 0 0 1px rgba(255,255,255,.85), 0 3px 6px -4px var(--padGlow);
-  transition:transform .16s cubic-bezier(.2,1.5,.45,1),background .25s,box-shadow .25s,color .25s;
+  transition:transform .06s ease-out,background .18s,box-shadow .18s,color .18s;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
 }
+.snd.down{transform:translateY(1px) scale(.97)}
 .snd .e{font-size:13px;line-height:1}
 .snd.on{
   color:var(--ink-strong);
@@ -93,25 +92,28 @@ button{-webkit-appearance:none;appearance:none;font-family:inherit;font-size:inh
   box-shadow:inset 0 1px 0 #fff, inset 0 0 0 1.5px var(--acc1), 0 3px 0 -1px var(--opEdge), 0 6px 10px -7px var(--opGlow);
   transform:translateY(-1px) scale(1.02);
 }
+.snd.on.down{transform:translateY(1px) scale(.97)}
 
 /* ---------------- colour row ---------------- */
 .colors{display:flex;align-items:center;gap:8px;overflow-x:auto;overflow-y:hidden;min-width:0;flex:0 0 auto;
   padding:1px 2px 3px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .colors::-webkit-scrollbar{display:none}
 .sw{position:relative;flex:0 0 auto;width:31px;height:31px;border:0;padding:0;border-radius:50%;
-  background:transparent;transition:transform .18s cubic-bezier(.2,1.6,.45,1);cursor:pointer}
+  background:transparent;transition:transform .07s ease-out;cursor:pointer;touch-action:manipulation}
+.sw.down{transform:scale(.93)}
 .sw i{position:absolute;inset:0;border-radius:50%;display:block;
   box-shadow:inset 0 1px 1px rgba(255,255,255,.9), inset 0 -3px 5px rgba(0,0,0,.10), 0 1px 0 rgba(255,255,255,.9), 0 3px 6px -3px rgba(120,70,95,.35);
   }
 .sw i::after{content:'';position:absolute;left:16%;right:16%;top:8%;height:38%;border-radius:50%;
   background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,0));}
 .sw.on{transform:translateY(-1.5px) scale(1.1)}
+.sw.on.down{transform:translateY(-1.5px) scale(1.02)}
 .sw.on::before{content:'';position:absolute;inset:-4px;border-radius:50%;
   box-shadow:0 0 0 1.5px var(--ink-soft), 0 0 0 4px rgba(255,255,255,.6);opacity:.85}
 .sw.pick i{background:conic-gradient(from 210deg,#ff9ec4,#ffd6a0,#c6f0b8,#a8dcff,#c9b4ff,#ff9ec4)}
 .sw.pick em{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
   font-size:13px;font-style:normal;filter:drop-shadow(0 1px 1px rgba(0,0,0,.18))}
-.sw.pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;margin:0;-webkit-appearance:none;appearance:none;cursor:pointer}
+.sw.pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;margin:0;-webkit-appearance:none;appearance:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .sep{flex:0 0 auto;width:1px;height:18px;background:var(--padEdge);opacity:.7;margin:0 1px}
 
 /* ---------------- display ---------------- */
@@ -120,7 +122,7 @@ button{-webkit-appearance:none;appearance:none;font-family:inherit;font-size:inh
   border-radius:26px;padding:13px 16px 12px;
   min-height:116px;
   display:flex;flex-direction:column;justify-content:flex-end;gap:2px;
-  background:linear-gradient(168deg, rgba(255,255,255,.96) 0%, rgba(255,255,255,.68) 58%, rgba(255,255,255,.52) 100%);
+  background:linear-gradient(168deg, rgba(255,255,255,.90) 0%, rgba(255,255,255,.54) 58%, rgba(255,255,255,.40) 100%);
   box-shadow:inset 0 1px 0 #fff, inset 0 0 0 1px rgba(255,255,255,.8),
              0 2px 0 rgba(255,255,255,.7), 0 12px 26px -18px var(--padGlow);
   overflow:hidden;
@@ -167,7 +169,7 @@ button{-webkit-appearance:none;appearance:none;font-family:inherit;font-size:inh
   color:var(--ink-strong);
   background:linear-gradient(180deg,#fff,var(--fn2));
   box-shadow:inset 0 1px 0 #fff, inset 0 0 0 1px rgba(255,255,255,.9), 0 3px 0 -1px var(--fnEdge), 0 5px 9px -7px var(--padGlow);
-  transition:transform .14s cubic-bezier(.2,1.6,.45,1),box-shadow .14s}
+  transition:transform .06s ease-out,box-shadow .06s ease-out;touch-action:manipulation}
 .chip.down{transform:translateY(3px);box-shadow:inset 0 1px 3px rgba(150,90,120,.18),0 0 0 0 var(--fnEdge)}
 .chip .mono{font-family:'JetBrains Mono',monospace;letter-spacing:.3px}
 
@@ -175,15 +177,16 @@ button{-webkit-appearance:none;appearance:none;font-family:inherit;font-size:inh
 .pad{position:relative;flex:1 1 auto;display:grid;grid-template-columns:repeat(4,1fr);
   grid-template-rows:repeat(6,minmax(50px,1fr));gap:8px;min-height:0;margin-top:3px;
   padding:9px;border-radius:28px;isolation:isolate;
+  /* clear acrylic tray: little white left in it, so the pink light behind runs
+     straight through the caps. No backdrop-filter — re-blurring the whole tray
+     on every key press was the main reason the pad felt slow to answer. */
   background:
-    linear-gradient(128deg, rgba(255,255,255,.78) 0%, rgba(255,255,255,.22) 26%, rgba(255,255,255,.10) 52%, rgba(255,255,255,.34) 78%, rgba(255,255,255,.62) 100%),
-    linear-gradient(180deg, rgba(255,255,255,.42), rgba(255,255,255,.16));
-  -webkit-backdrop-filter:blur(2.5px) saturate(1.25);
-  backdrop-filter:blur(2.5px) saturate(1.25);
+    linear-gradient(128deg, rgba(255,255,255,.40) 0%, rgba(255,255,255,.10) 26%, rgba(255,255,255,.02) 52%, rgba(255,255,255,.12) 78%, rgba(255,255,255,.30) 100%),
+    linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.04));
   box-shadow:
     inset 0 0 0 1px rgba(255,255,255,.92),
     inset 0 1.5px 0 #fff,
-    inset 0 -18px 26px -18px rgba(255,255,255,.95),
+    inset 0 -18px 26px -18px rgba(255,255,255,.72),
     inset 0 0 22px -6px var(--led),
     0 5px 0 -2px rgba(255,255,255,.6),
     0 2px 0 rgba(255,255,255,.55),
@@ -212,22 +215,24 @@ button{-webkit-appearance:none;appearance:none;font-family:inherit;font-size:inh
   color:var(--ink-strong);
   text-shadow:0 1px 0 rgba(255,255,255,.8);
   background:
-    /* specular streak running diagonally over the ice */
-    linear-gradient(147deg, rgba(255,255,255,.95) 0%, rgba(255,255,255,.40) 20%, rgba(255,255,255,.06) 40%, rgba(255,255,255,.16) 56%, rgba(255,255,255,.46) 78%, rgba(255,255,255,.86) 100%),
-    /* frosted acrylic body, tinted by the theme */
-    linear-gradient(180deg, rgba(255,255,255,.62) 0%, var(--ice) 48%, rgba(255,255,255,.50) 100%);
+    /* thin specular streak running diagonally over the ice */
+    linear-gradient(147deg, rgba(255,255,255,.58) 0%, rgba(255,255,255,.22) 19%, rgba(255,255,255,.02) 42%, rgba(255,255,255,.06) 58%, rgba(255,255,255,.22) 79%, rgba(255,255,255,.50) 100%),
+    /* clear acrylic body, barely tinted — the pink light behind shows through */
+    linear-gradient(180deg, rgba(255,255,255,.20) 0%, var(--ice) 50%, rgba(255,255,255,.13) 100%);
   box-shadow:
     inset 0 1.5px 0 rgba(255,255,255,1),
-    inset 0 0 0 1px rgba(255,255,255,.85),
-    inset 0 -9px 15px -9px var(--led2),
-    inset 0 -1px 0 rgba(255,255,255,.7),
-    0 4px 0 -1px rgba(255,255,255,.5),
-    0 9px 16px -11px rgba(120,60,95,.55),
-    0 0 15px -5px var(--led2);
+    inset 0 0 0 1px rgba(255,255,255,.88),
+    inset 0 -10px 16px -12px var(--led2),
+    inset 0 -1px 0 rgba(255,255,255,.55),
+    0 3px 0 -1px rgba(255,255,255,.35),
+    0 8px 14px -11px rgba(120,60,95,.45),
+    0 0 15px -6px var(--led2);
   transform:translateY(0);
-  transition:transform .17s cubic-bezier(.2,1.55,.45,1), box-shadow .17s ease, background .45s ease, filter .17s ease;
+  /* only the travel is transitioned: nothing on press repaints a shadow */
+  transition:transform .06s ease-out, background .35s ease;
   will-change:transform;
   touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
 }
 /* the bevelled top face of the crystal: a smaller trapezoid, so the cap reads as a
    carved block with a clear acrylic rim around it */
@@ -235,42 +240,34 @@ button{-webkit-appearance:none;appearance:none;font-family:inherit;font-size:inh
   border-radius:7px;
   clip-path:polygon(7% 0%, 93% 0%, 100% 100%, 0% 100%);
   background:
-    linear-gradient(158deg, rgba(255,255,255,.85) 0%, rgba(255,255,255,.24) 26%, rgba(255,255,255,.04) 52%, rgba(255,255,255,.20) 74%, rgba(255,255,255,.62) 100%);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.95), inset 0 -1px 0 rgba(255,255,255,.55);
-  pointer-events:none;transition:opacity .14s}
+    linear-gradient(158deg, rgba(255,255,255,.50) 0%, rgba(255,255,255,.14) 26%, rgba(255,255,255,.01) 52%, rgba(255,255,255,.10) 74%, rgba(255,255,255,.34) 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85), inset 0 -1px 0 rgba(255,255,255,.35);
+  pointer-events:none;transition:opacity .06s}
 /* crystal edge + facets */
 .key::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:1;
+  background:radial-gradient(120% 92% at 50% 108%, var(--ledFlash) 0%, rgba(255,255,255,0) 68%);
+  opacity:0;
   box-shadow:
-    inset 0 0 0 1px rgba(255,255,255,.9),
-    inset 0 1px 0 rgba(255,255,255,1),
-    inset 0 -1px 0 rgba(255,255,255,.6),
-    inset 0 0 12px -2px rgba(255,255,255,.5)}
-.key.down{
-  transform:translateY(6px) scale(.985);
-  filter:brightness(1.06) saturate(1.08);
-  box-shadow:
-    inset 0 3px 8px rgba(140,70,110,.18),
-    inset 0 0 0 1px rgba(255,255,255,.9),
-    inset 0 -16px 22px -8px var(--led2),
-    0 0 26px -3px var(--led2),
-    0 2px 6px -4px rgba(120,60,95,.45);
-}
-.key.down::before{opacity:.55}
-.key.down::after{animation:capflash .55s ease-out}
-@keyframes capflash{
-  0%{box-shadow:inset 0 0 0 1px #fff, inset 0 0 26px 9px var(--ledFlash), inset 0 1px 0 #fff}
-  100%{box-shadow:inset 0 0 0 1px rgba(255,255,255,.9), inset 0 1px 0 #fff, inset 0 -1px 0 rgba(255,255,255,.6), inset 0 0 12px -2px rgba(255,255,255,.5)}
-}
+    inset 0 0 0 1px rgba(255,255,255,.88),
+    inset 0 1px 0 rgba(255,255,255,.95),
+    inset 0 -1px 0 rgba(255,255,255,.45),
+    inset 0 0 12px -2px rgba(255,255,255,.35);
+  transition:opacity .08s ease-out}
+/* press: 3px of travel and a light overlay fading in — both compositor-only,
+   so the cap answers the finger within a frame or two */
+.key.down{transform:translateY(3px) scale(.992)}
+.key.down::before{opacity:.5}
+.key.down::after{opacity:.9;transition-duration:.02s}
 
-.key.num{--ice:rgba(255,255,255,.34)}
-.key.op{--ice:var(--led);}
-.key.fn{--ice:rgba(255,255,255,.5);
+.key.num{--ice:rgba(255,255,255,.075)}
+.key.op{--ice:var(--ledSoft);}
+.key.fn{--ice:rgba(255,255,255,.14);
   font-family:'Pretendard','Jua',sans-serif;font-weight:800;font-size:clamp(15px,4.3vw,18px);letter-spacing:0}
 .key.eq{--ice:var(--acc2);
   color:var(--on-acc);font-size:clamp(22px,6.4vw,27px);border-radius:17px;
   text-shadow:0 1px 2px rgba(150,60,100,.35);
   background:
-    linear-gradient(147deg, rgba(255,255,255,.9) 0%, rgba(255,255,255,.42) 22%, rgba(255,255,255,.10) 44%, rgba(255,255,255,.34) 66%, rgba(255,255,255,.8) 100%),
+    linear-gradient(147deg, rgba(255,255,255,.62) 0%, rgba(255,255,255,.30) 22%, rgba(255,255,255,.06) 44%, rgba(255,255,255,.24) 66%, rgba(255,255,255,.56) 100%),
     linear-gradient(180deg, var(--acc1) 0%, var(--acc2) 62%, var(--acc2) 100%);
   box-shadow:
     inset 0 1.5px 0 rgba(255,255,255,1),
@@ -466,6 +463,7 @@ function applyPalette(base){
   root.setProperty('--on-acc',onAcc);
   // pink (theme) backlight under the clear ice keycaps
   root.setProperty('--led', rgba(base,.55));
+  root.setProperty('--ledSoft', rgba(base,.26));
   root.setProperty('--led2', mix(base,'#ffffff',.06));
   root.setProperty('--ledFlash', rgba(mix(base,'#ffffff',.55),.92));
 
@@ -500,6 +498,7 @@ function makePool(file, n){
     a.setAttribute('playsinline','');
     a.volume = 0.9;
     audioBox.appendChild(a);
+    try{ a.load(); }catch(e){}
     arr.push(a);
   }
   pools[file] = {els:arr, i:0};
@@ -515,20 +514,27 @@ function buildMode(id){
   pools = {};
   var m = SOUND_MODES[id];
   if(!m || !m.tap) return;
-  for(var t=0;t<m.tap.length;t++) makePool(m.tap[t], 2);
-  makePool(m.op, 2);
-  makePool(m.eq, 2);
+  for(var t=0;t<m.tap.length;t++) makePool(m.tap[t], 3);
+  makePool(m.op, 3);
+  makePool(m.eq, 3);
 }
+/* Take an element that is already idle, so a run of quick taps never waits on a
+   seek. currentTime is only rewound on a clip that has a position to rewind;
+   touching it on a fresh element is what cost a few milliseconds per tap. */
 function playFile(file){
   var p = pools[file];
   if(!p) return;
-  var a = p.els[p.i];
-  p.i = (p.i + 1) % p.els.length;
-  try{ a.currentTime = 0; }catch(e){}
+  var els = p.els, n = els.length, a = null, k;
+  for(k=0;k<n;k++){
+    var e = els[(p.i + k) % n];
+    if(e.paused || e.ended){ a = e; p.i = (p.i + k + 1) % n; break; }
+  }
+  if(!a){ a = els[p.i]; p.i = (p.i + 1) % n; }
+  try{ if(a.currentTime > 0.008) a.currentTime = 0; }catch(err){}
   try{
     var pr = a.play();
     if(pr && pr.catch) pr.catch(function(){});
-  }catch(e){}
+  }catch(err){}
 }
 var tapTurn = 0;
 function playSound(kind){
@@ -565,6 +571,36 @@ function primeAudio(){
   }catch(e){}
 }
 
+/* ================= tap helper ================= */
+/* The sound and colour rows scroll sideways, so a chip must not fire on a swipe
+   that only started on it: these answer on pointerup, and only if the finger
+   stayed put. touch-action:manipulation already means there is no 300ms delay
+   to wait out, and the press shows while the finger is down. */
+function tapRelease(el, fn){
+  var x = 0, y = 0, moved = false, active = false, pid = null;
+  function done(){ active = false; el.classList.remove('down'); }
+  el.addEventListener('pointerdown', function(ev){
+    if(ev.pointerType === 'mouse' && ev.button > 0) return;
+    active = true; moved = false; pid = ev.pointerId;
+    x = ev.clientX; y = ev.clientY;
+    el.classList.add('down');
+  });
+  el.addEventListener('pointermove', function(ev){
+    if(!active || ev.pointerId !== pid) return;
+    if(Math.abs(ev.clientX - x) > 8 || Math.abs(ev.clientY - y) > 8){ moved = true; el.classList.remove('down'); }
+  });
+  el.addEventListener('pointerup', function(ev){
+    if(!active) return;
+    var fire = !moved;
+    done();
+    if(fire) fn(ev);
+  });
+  el.addEventListener('pointercancel', function(){ moved = true; done(); });
+  el.addEventListener('click', function(ev){
+    if(ev.detail === 0) fn(ev);   // keyboard only; a pointer click already fired
+  });
+}
+
 /* ================= ui: sound chips ================= */
 var soundRow = document.getElementById('soundRow');
 SOUND_ORDER.forEach(function(id){
@@ -572,7 +608,7 @@ SOUND_ORDER.forEach(function(id){
   b.className = 'snd';
   b.setAttribute('data-id', id);
   b.innerHTML = '<span class="e">'+SOUND_MODES[id].e+'</span><span>'+SOUND_MODES[id].n+'</span>';
-  b.addEventListener('click', function(ev){
+  tapRelease(b, function(ev){
     ev.preventDefault();
     primeAudio();
     if(state.sound !== id){
@@ -596,7 +632,7 @@ function paintSound(){
 
 /* ================= ui: colour swatches ================= */
 document.querySelectorAll('.sw[data-base]').forEach(function(sw){
-  sw.addEventListener('click', function(ev){
+  tapRelease(sw, function(ev){
     ev.preventDefault();
     primeAudio();
     var base = sw.getAttribute('data-base');
@@ -613,14 +649,19 @@ pickInput.addEventListener('pointerdown', function(ev){ ev.stopPropagation(); })
 pickBtn.addEventListener('click', function(ev){
   if(ev.target !== pickInput){ try{ pickInput.click(); }catch(e){} }
 });
-pickInput.addEventListener('input', function(){
-  var v = pickInput.value;
-  if(/^#[0-9a-fA-F]{6}$/.test(v)){
-    state.base = v;
-    applyPalette(v);
-    save('base', v);
-  }
-});
+/* the picker fires on every pixel of a drag: repaint the whole palette once a
+   frame instead of on every event */
+var palPending = null, palRaf = 0;
+function queuePalette(v){
+  palPending = v;
+  if(palRaf) return;
+  palRaf = requestAnimationFrame(function(){
+    palRaf = 0;
+    var c = palPending;
+    if(c && /^#[0-9a-fA-F]{6}$/.test(c)){ state.base = c; applyPalette(c); }
+  });
+}
+pickInput.addEventListener('input', function(){ queuePalette(pickInput.value); });
 pickInput.addEventListener('change', function(){
   var v = pickInput.value;
   if(/^#[0-9a-fA-F]{6}$/.test(v)){ state.base = v; applyPalette(v); save('base', v); playSound('eq'); spark(pickBtn); }
@@ -859,30 +900,58 @@ function equals(){
 }
 
 /* ---------- render ---------- */
-function fitValue(){
+/* The display width and its natural font size are measured once and after a
+   resize instead of on every key, so rendering a tap no longer forces a layout. */
+var fitAvail = 0, fitBase = 40, fitSet = '';
+function measureFit(){
   valueEl.style.fontSize = '';
-  var n = (valueEl.textContent || '').length;
-  var avail = valueEl.clientWidth;
-  if(!n || !avail) return;
-  var base = parseFloat(getComputedStyle(valueEl).fontSize) || 40;
-  var fit = avail / (n * 0.615);   // JetBrains Mono advance ≈ .615em
-  if(fit < base) valueEl.style.fontSize = Math.max(14, Math.floor(fit)) + 'px';
+  fitSet = '';
+  fitAvail = valueEl.clientWidth;
+  fitBase = parseFloat(getComputedStyle(valueEl).fontSize) || 40;
 }
-window.addEventListener('resize', fitValue);
-function hideConv(){ convOn = false; convEl.hidden = true; convEl.textContent = ''; }
+function fitValue(){
+  if(!fitAvail) measureFit();
+  var n = (valueEl.textContent || '').length;
+  if(!n || !fitAvail) return;
+  var fit = fitAvail / (n * 0.615);   // JetBrains Mono advance ≈ .615em
+  var next = (fit < fitBase) ? Math.max(14, Math.floor(fit)) + 'px' : '';
+  if(next !== fitSet){ fitSet = next; valueEl.style.fontSize = next; }
+}
+var canWaapi = !!(valueEl.animate);
+function popValue(){
+  if(canWaapi){
+    try{
+      valueEl.animate([
+        {transform:'scale(.93)',opacity:.55},
+        {transform:'scale(1.03)',opacity:1,offset:.6},
+        {transform:'scale(1)',opacity:1}
+      ], {duration:200, easing:'cubic-bezier(.2,1.6,.4,1)'});
+      return;
+    }catch(e){}
+  }
+  valueEl.classList.remove('pop');
+  void valueEl.offsetWidth;
+  valueEl.classList.add('pop');
+}
+window.addEventListener('resize', function(){
+  rectCache.clear(); rectW = 0; rectH = 0;
+  measureFit(); fitValue();
+});
+function hideConv(){
+  if(!convOn) return;   // nothing written when it is already closed
+  convOn = false; convEl.hidden = true; convEl.textContent = '';
+}
 function render(popAnimation){
   var e = exprLine();
-  exprEl.textContent = e;
+  if(exprEl.textContent !== e) exprEl.textContent = e;
   var v = previewValue();
   if(valueEl.textContent !== v){
     valueEl.textContent = v;
     fitValue();
-    valueEl.classList.remove('pop');
-    void valueEl.offsetWidth;
-    valueEl.classList.add('pop');
+    popValue();
   }
   var g = ghostText();
-  ghostEl.textContent = g;
+  if(ghostEl.textContent !== g) ghostEl.textContent = g;
   ghostEl.classList.toggle('show', !!g);
 }
 
@@ -903,8 +972,19 @@ function applyKey(k){
 
 /* ================= sparks ================= */
 var GLYPHS = ['♡','✦','✧','⋆','❀','♥'];
-function spark(el){
-  var r = el.getBoundingClientRect();
+/* Key boxes are cached: reading getBoundingClientRect inside a press is a forced
+   layout right after the display was written, and that stall is what the finger
+   feels. Nothing scrolls here, so a box only moves when the window changes. */
+var rectCache = new Map(), rectW = 0, rectH = 0;
+function rectOf(el){
+  var w = window.innerWidth, h = window.innerHeight;
+  if(w !== rectW || h !== rectH){ rectCache.clear(); rectW = w; rectH = h; }
+  var r = rectCache.get(el);
+  if(!r){ r = el.getBoundingClientRect(); rectCache.set(el, r); }
+  return r;
+}
+function spark(el, box){
+  var r = box || rectOf(el);
   var n = 3;
   for(var i=0;i<n;i++){
     (function(idx){
@@ -933,14 +1013,16 @@ function releaseKey(btn){ if(btn) btn.classList.remove('down'); }
 pad.addEventListener('pointerdown', function(ev){
   var btn = ev.target.closest ? ev.target.closest('.key') : null;
   if(!btn) return;
+  if(ev.pointerType === 'mouse' && ev.button > 0) return;
   ev.preventDefault();
+  var box = rectOf(btn);   // measured before the cap moves
   primeAudio();
   btn.classList.add('down');
   var k = btn.getAttribute('data-k');
   if(k === '=') playSound('eq');
   else if(isOp(k)) playSound('op');
   else playSound('tap');
-  spark(btn);
+  spark(btn, box);
   applyKey(k);
   if(navigator.vibrate) { try{ navigator.vibrate(8); }catch(e){} }
 });
@@ -950,10 +1032,14 @@ pad.addEventListener('pointerdown', function(ev){
     releaseKey(btn);
   });
 });
-document.addEventListener('pointerup', function(){
+function releaseAllKeys(){
   var ds = pad.querySelectorAll('.key.down');
   for(var i=0;i<ds.length;i++) ds[i].classList.remove('down');
-}, true);
+}
+document.addEventListener('pointerup', releaseAllKeys, true);
+document.addEventListener('pointercancel', releaseAllKeys, true);
+/* the sound and colour rows scroll sideways, which moves their cached boxes */
+document.addEventListener('scroll', function(){ rectCache.clear(); }, true);
 
 window.addEventListener('contextmenu', function(e){ if(e.target.closest && e.target.closest('.key,.chip,.snd,.sw')) e.preventDefault(); });
 
