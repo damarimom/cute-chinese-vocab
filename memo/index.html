@@ -220,9 +220,11 @@ body[data-view="list"] .app{padding-bottom:calc(env(safe-area-inset-bottom) + 24
 .polaroid .cap{position:absolute;left:0;right:0;bottom:5px;text-align:center;
   font-family:'JetBrains Mono',monospace;font-size:7.5px;letter-spacing:.6px;color:#c9a6b4}
 
-/* 그림일기 액자 — 글 위에 크게 붙는 사진 */
-.diarystrip{display:block;min-width:0;padding:13px 1px 1px}
+/* 그림일기 액자 — 글 위에 크게 붙는 사진 (여러 장이면 2열) */
+.diarystrip{display:grid;grid-template-columns:1fr;gap:0;min-width:0;padding:13px 1px 1px}
 .diarystrip:empty{display:none}
+.diarystrip.multi{grid-template-columns:1fr 1fr;column-gap:9px}
+.diarystrip.multi .dframe{margin:0 0 9px}
 .dframe{
   position:relative;margin:1px 0 15px;padding:9px 9px 0;border-radius:5px;
   background:linear-gradient(180deg,#fffefd 0%,#fff9fb 100%);
@@ -248,6 +250,14 @@ body[data-view="list"] .app{padding-bottom:calc(env(safe-area-inset-bottom) + 24
 .dframe .dc2{right:0;top:0;transform:rotate(90deg)}
 .dframe .dc3{right:0;bottom:0;transform:rotate(180deg)}
 .dframe .dc4{left:0;bottom:0;transform:rotate(270deg)}
+.dframe .ddel{position:absolute;right:2px;top:2px;z-index:3;width:24px;height:24px;border-radius:50%;
+  display:grid;place-items:center;font-size:12px;line-height:1;color:#c4677f;background:rgba(255,255,255,.96);
+  box-shadow:0 0 0 1px rgba(255,190,210,.9), 0 3px 6px -3px rgba(150,90,120,.6)}
+.dframe .ddel:active{transform:scale(.9)}
+.diarystrip.multi .dframe{padding:6px 6px 0;border-radius:4px}
+.diarystrip.multi .dimg{height:calc(var(--dh,236px) * .58)}
+.diarystrip.multi .dcap{padding:5px 2px 6px;font-size:11px}
+.diarystrip.multi .dcap .dday{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .dframe .dcap{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 3px 8px;
   font-family:var(--font-hand);font-size:12.5px;line-height:1;color:var(--ink2)}
 .dframe .dcap .dno{flex:0 0 auto;font-family:'JetBrains Mono',monospace;font-size:8px;
@@ -674,7 +684,7 @@ body[data-kb="native"] .kb,body[data-kb="off"] .kb{display:none}
   </main>
 </div>
 
-<input type="file" id="fileIn" accept="image/*">
+<input type="file" id="fileIn" accept="image/*" multiple>
 <input type="file" id="bgFileIn" accept="image/*">
 <input type="file" id="cstFileIn" accept="image/*">
 <div id="audioBox" aria-hidden="true"></div>
@@ -1051,7 +1061,27 @@ function loadMemos(){
   arr.sort(function(a,b){ return (b.updated||0)-(a.updated||0); });
   return arr;
 }
-function uid(){ return 's' + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+function uid(){ return 's' + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }/* 첫 실행 안내 메모 — 손으로 쓴 메모가 하나라도 있으면 알아서 치운다 */
+var SEED_TITLE = '첫 딸기우유 메모 🍓';
+var SEED_OPEN = '반가워요!';
+function isGuideMemo(m){
+  if(!m) return false;
+  if(m.photos && m.photos.length) return false;
+  if((m.title || '').trim() !== SEED_TITLE) return false;
+  return (m.body || '').indexOf(SEED_OPEN) === 0;
+}
+function dropGuideMemos(){
+  var memos = null;
+  try{ memos = loadMemos(); }catch(e){ return false; }
+  if(!memos || memos.length < 2) return false;
+  var dropped = false;
+  memos.forEach(function(m){
+    if(cur && cur.id === m.id) return;          // 지금 쓰고 있는 메모는 건드리지 않는다
+    if(isGuideMemo(m)){ ldel('memo_'+m.id); dropped = true; }
+  });
+  return dropped;
+}
+
 function nextId(){
   var max = 0;
   memoKeys().forEach(function(k){
@@ -1201,6 +1231,7 @@ function showEdit(){
   layoutDock();
 }
 function renderList(){
+  dropGuideMemos();
   var memos = loadMemos();
   listCount.innerHTML = '메모<em>'+memos.length+'</em>';
   listGrid.innerHTML = '';
@@ -1225,13 +1256,17 @@ function cardNode(m){
   c.setAttribute('data-id', m.id);
   c.appendChild(el('span','ctape'));
 
-  var h = el('h3');
-  h.textContent = (m.title && m.title.trim()) ? m.title.trim() : '제목 없는 메모';
-  c.appendChild(h);
+  var titleTxt = (m.title || '').trim();
+  if(titleTxt){
+    var h = el('h3');
+    h.textContent = titleTxt;
+    c.appendChild(h);
+  }
 
   var prev = el('p','prev');
+  if(!titleTxt) prev.style.webkitLineClamp = '3';
   var text = (m.body || '').replace(/\s+/g,' ').trim();
-  prev.textContent = text || (m.photos.length ? '📷 사진 '+m.photos.length+'장' : '내용이 비어 있어요');
+  prev.textContent = text || (m.photos.length ? '📷 사진 '+m.photos.length+'장' : (m.stickers.length ? '꾸민 메모' : '내용이 비어 있어요'));
   c.appendChild(prev);
 
   if(m.photos.length){
@@ -1402,9 +1437,20 @@ function applyThemeColor(hex){
   r.setProperty('--kb2',  rgbCss(mixRgb(c, W, .90)));
   r.setProperty('--kb3',  rgbCss(mixRgb(c, W, .84)));
   r.setProperty('--glow', rgbCss(c, .55));
+  /* 맨 위 상태바 자리도 테마 색을 따라가게 (iOS 상태바·홈화면 앱) */
+  var topBg = rgbCss(mixRgb(c, W, .90));
+  r.setProperty('--bgTop', topBg);
+  r.setProperty('--wash', rgbCss(mixRgb(c, W, .72)));
   try{
+    r.backgroundColor = topBg;
+    if(document.body) document.body.style.backgroundColor = topBg;
     var m = document.querySelector('meta[name="theme-color"]');
-    if(m) m.setAttribute('content', rgbCss(mixRgb(c, W, .86)));
+    if(!m){
+      m = document.createElement('meta');
+      m.setAttribute('name','theme-color');
+      document.head.appendChild(m);
+    }
+    m.setAttribute('content', topBg);
   }catch(e){}
 }
 function applyAppTheme(){
@@ -1592,12 +1638,14 @@ function queueLayout(vis){
 function saveNow(){
   if(!cur) return;
   if(curFresh && !hasContent(cur)) return;
+  var wasNew = curFresh;
   cur.updated = Date.now();
   var ok = lset('memo_'+cur.id, JSON.stringify(cur));
   if(ok){
     curFresh = false;
     metaDate.textContent = fmtDate(cur.updated);
     flashSaved();
+    if(wasNew) dropGuideMemos();
   } else {
     toast('저장 공간이 부족해요. 사진을 줄여 주세요 🥲');
   }
@@ -2215,8 +2263,10 @@ function renderPhotos(){
   if(!cur) return;
   applyPhotoSize();
   if(cur.photoPos !== 'bottom'){
+    diaryStrip.classList.toggle('multi', cur.photos.length > 1);
     cur.photos.forEach(function(src, idx){ diaryStrip.appendChild(diaryFrame(src, idx)); });
   } else {
+    diaryStrip.classList.remove('multi');
     cur.photos.forEach(function(src, idx){ photoStrip.appendChild(polaFrame(src, idx)); });
   }
   syncPhotoCtl();
@@ -2239,6 +2289,16 @@ function diaryFrame(src, idx){
   ['dc1','dc2','dc3','dc4'].forEach(function(c){ ph.appendChild(el('i','dc '+c)); });
   ph.addEventListener('click', function(){ openPhotoCtl(idx); });
   f.appendChild(ph);
+  var dx = el('button','ddel');
+  dx.type = 'button';
+  dx.setAttribute('aria-label','사진 빼기');
+  dx.textContent = '✕';
+  dx.addEventListener('click', function(ev){
+    ev.stopPropagation();
+    primeAudio();
+    removePhoto(idx);
+  });
+  f.appendChild(dx);
   var cap = el('div','dcap');
   var d = el('span','dday'); d.textContent = fmtDiaryDay(cur.updated);
   cap.appendChild(d);
@@ -2391,30 +2451,74 @@ function setPhotoPos(p){
     closePhotoCtl();
   }, true);
 })();
-function handleFile(file){
-  if(!cur || !file) return;
+function handleFile(file){ handleFiles(file ? [file] : []); }
+
+/* 여러 장 한 번에 — 한 장씩 차례대로 줄여서 붙인다 */
+var fileQueue = [], filesBusy = false, filesAdded = 0, filesTotal = 0;
+function handleFiles(list){
+  if(!cur || !list || !list.length) return;
   if(cur.photos.length >= MAX_PHOTOS){ toast('사진은 '+MAX_PHOTOS+'장까지 넣을 수 있어요'); return; }
-  toast('사진 붙이는 중…');
-  resizeToDataUrl(file, function(url){
-    if(!url){ toast('이 사진은 열 수 없어요 🥲'); return; }
-    if(!cur) return;
-    cur.photos.push(url);
-    var ok = lset('memo_'+cur.id, JSON.stringify(cur));
-    if(!ok){
-      cur.photos.pop();
-      toast('사진이 커서 저장 공간이 부족해요');
-      return;
+  var room = MAX_PHOTOS - cur.photos.length;
+  var arr = [].slice.call(list, 0, room);
+  if(arr.length < list.length) toast('사진은 '+MAX_PHOTOS+'장까지라 '+arr.length+'장만 넣을게요');
+  for(var i=0;i<arr.length;i++) fileQueue.push(arr[i]);
+  if(!filesBusy){ filesAdded = 0; filesTotal = fileQueue.length; }
+  toast('사진 붙이는 중… ' + Math.min(filesAdded + 1, filesTotal) + '/' + filesTotal);
+  pumpFiles();
+}
+function pumpFiles(){
+  if(filesBusy) return;
+  if(!cur){ fileQueue = []; return; }
+  var f = fileQueue.shift();
+  if(!f){ finishFiles(); return; }
+  if(cur.photos.length >= MAX_PHOTOS){
+    fileQueue = [];
+    toast('사진은 '+MAX_PHOTOS+'장까지 넣을 수 있어요');
+    finishFiles();
+    return;
+  }
+  filesBusy = true;
+  resizeToDataUrl(f, function(url){
+    filesBusy = false;
+    if(!cur){ fileQueue = []; return; }
+    if(!url){
+      toast('이 사진은 열 수 없어요 🥲');
+    } else if(cur.photos.length < MAX_PHOTOS){
+      cur.photos.push(url);
+      if(!lset('memo_'+cur.id, JSON.stringify(cur))){
+        cur.photos.pop();
+        toast('사진이 커서 저장 공간이 부족해요');
+        fileQueue = [];
+        finishFiles();
+        return;
+      }
+      filesAdded++;
+      curFresh = false;
+      cur.updated = Date.now();
+      metaDate.textContent = fmtDate(cur.updated);
     }
-    curFresh = false;
-    cur.updated = Date.now();
-    metaDate.textContent = fmtDate(cur.updated);
+    if(fileQueue.length){
+      toast('사진 붙이는 중… ' + (filesAdded + 1) + '/' + filesTotal);
+      pumpFiles();
+    } else {
+      finishFiles();
+    }
+  });
+}
+function finishFiles(){
+  filesBusy = false;
+  if(!cur) return;
+  renderPhotos();
+  layoutDock();
+  if(filesAdded > 0){
     flashSaved();
-    renderPhotos();
     openPhotoCtl(cur.photos.length - 1);
     primeAudio();
-    toast('사진을 붙였어요 📷 사진을 톡 누르면 크기를 바꿀 수 있어요');
-    layoutDock();
-  });
+    toast(cur.photos.length > 1
+      ? '사진 ' + cur.photos.length + '장을 붙였어요 📷 사진을 톡 누르면 크기를 바꿀 수 있어요'
+      : '사진을 붙였어요 📷 사진을 톡 누르면 크기를 바꿀 수 있어요');
+  }
+  filesAdded = 0;
 }
 function resizeToDataUrl(file, cb){
   try{
@@ -2540,9 +2644,10 @@ function openViewer(src){ viewerImg.src = src; viewer.classList.add('on'); }
 viewer.addEventListener('click', function(){ viewer.classList.remove('on'); viewerImg.removeAttribute('src'); });
 
 fileIn.addEventListener('change', function(){
-  var f = fileIn.files && fileIn.files[0];
-  handleFile(f);
+  var fl = fileIn.files, arr = [];
+  if(fl){ for(var i=0;i<fl.length;i++) arr.push(fl[i]); }
   fileIn.value = '';
+  handleFiles(arr);
 });
 
 bgFileIn.addEventListener('change', function(){
