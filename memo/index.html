@@ -1351,7 +1351,7 @@ function hangul(tokens){
 /* =====================================================================
    custom ASMR keyboard
    ===================================================================== */
-var KB = { tokens:[], start:-1, text:'', field:null };
+var KB = { tokens:[], start:-1, text:'', field:null, caret:-1, selA:-1, selB:-1, sup:0 };
 var kbLang = 'ko', kbShift = false, kbSym = false;
 var kbMode = 'custom';           // 'custom' | 'native'
 var kbShown = true;              // custom keyboard 펼침 여부
@@ -1412,18 +1412,36 @@ function buildKb(){
   kbRows.appendChild(bottom);
 }
 
-/* ---- text insertion ---- */
-function caretOf(f){
-  try{ var s = f.selectionStart; if(typeof s === 'number') return s; }catch(e){}
-  return f.value.length;
-}
+/* ---- text insertion ----
+   iOS에서 readOnly textarea의 캐럿 API가 믿을 수 없으므로,
+   커서 위치/선택 범위는 KB.caret·KB.selA·KB.selB가 기준이다. */
 function kbFieldNow(){
   var a = document.activeElement;
   if(a === titleIn || a === bodyIn) return a;
   return KB.field || bodyIn;
 }
 function kbReset(){ KB.tokens = []; KB.start = -1; KB.text = ''; }
-
+function setCaret(f, pos){
+  pos = Math.max(0, Math.min(pos, f.value.length));
+  KB.caret = pos; KB.selA = pos; KB.selB = pos;
+  KB.sup = Date.now() + 220;          // 내가 옮긴 동안의 selectionchange 무시
+  try{ f.setSelectionRange(pos, pos); }catch(e){}
+}
+function readDomSel(f){
+  try{
+    var a = f.selectionStart, b = f.selectionEnd;
+    if(typeof a !== 'number' || typeof b !== 'number') return null;
+    if(a < 0 || b < a || b > f.value.length) return null;
+    return {a:a, b:b};
+  }catch(e){ return null; }
+}
+function syncField(f){
+  var s = readDomSel(f);
+  if(!s) return;
+  KB.caret = s.a; KB.selA = s.a; KB.selB = s.b;
+  kbReset();                          // 커서/선택을 옴기면 조합은 확정
+}
+function hasSelection(){ return KB.selB > KB.selA; }
 function kbAfterEdit(f){
   if(!cur) return;
   if(f === bodyIn){ cur.body = bodyIn.value; }
@@ -1431,53 +1449,67 @@ function kbAfterEdit(f){
   queueSave();
   queueLayout(true);
 }
+/* 선택 영역을 지운다 (전체 선택 후 ⌫/입력 모두 이 경로를 탄다) */
+function deleteSelection(f){
+  var v = f.value, a = Math.min(KB.selA, KB.selB), b = Math.max(KB.selA, KB.selB);
+  if(b <= a) return false;
+  if(b > v.length){ b = v.length; }
+  if(a > b) a = b;
+  f.value = v.slice(0, a) + v.slice(b);
+  kbReset();
+  setCaret(f, a);
+  kbAfterEdit(f);
+  return true;
+}
 function kbSplice(f, txt){
+  if(hasSelection()) deleteSelection(f);
   var v = f.value;
   var s = KB.start, old = KB.text.length;
-  if(s < 0){ s = caretOf(f); old = 0; KB.start = s; KB.text = ''; }
+  if(s < 0 || s > v.length){ s = Math.min(KB.caret, v.length); old = 0; }
+  if(s + old > v.length) old = 0;
   f.value = v.slice(0, s) + txt + v.slice(s + old);
-  KB.text = txt;
-  var c = s + txt.length;
-  try{ f.setSelectionRange(c, c); }catch(e){}
-  if(!txt){ KB.start = -1; }
+  KB.start = s; KB.text = txt;
+  if(!txt){ KB.start = -1; KB.text = ''; }
+  setCaret(f, s + txt.length);
   kbAfterEdit(f);
 }
 function jamoInput(ch){
   var f = kbFieldNow();
-  if(f === titleIn && titleIn.value.length >= 60) return;
-  var caret = caretOf(f);
-  if(KB.start >= 0 && caret !== KB.start + KB.text.length) kbReset();  // 캐럿을 옮겼으면 조합 확정
-  if(KB.start < 0){ KB.start = caret; KB.text = ''; KB.tokens = []; }
+  if(f === titleIn && f.value.length >= 60) return;
+  if(hasSelection()) deleteSelection(f);
+  if(KB.start < 0 || KB.start > f.value.length){ KB.start = KB.caret; KB.text = ''; KB.tokens = []; }
   KB.tokens.push(ch);
   kbSplice(f, hangul(KB.tokens));
 }
 function kbChar(ch){
   var f = kbFieldNow();
-  if(f === titleIn && titleIn.value.length + ch.length > 60) return;
+  if(f === titleIn && f.value.length + ch.length > 60) return;
+  if(hasSelection()) deleteSelection(f);
   kbReset();
   var v = f.value;
-  var p = caretOf(f);
+  var p = KB.caret;
   if(p < 0 || p > v.length) p = v.length;
   f.value = v.slice(0, p) + ch + v.slice(p);
-  var c = p + ch.length;
-  try{ f.setSelectionRange(c, c); }catch(e){}
+  setCaret(f, p + ch.length);
   kbAfterEdit(f);
 }
 function kbBack(){
   var f = kbFieldNow();
+  if(hasSelection()){ deleteSelection(f); return; }   // 선택 영역 통째로 삭제
   if(KB.tokens.length){
     KB.tokens.pop();
     kbSplice(f, hangul(KB.tokens));
     return;
   }
   kbReset();
-  var v = f.value, p = caretOf(f);
+  var v = f.value, p = KB.caret;
   if(p <= 0) return;
+  if(p > v.length) p = v.length;
   var cut = 1;
   var c1 = v.charCodeAt(p-1);
   if(c1 >= 0xDC00 && c1 <= 0xDFFF && p >= 2) cut = 2;
   f.value = v.slice(0, p-cut) + v.slice(p);
-  try{ f.setSelectionRange(p-cut, p-cut); }catch(e){}
+  setCaret(f, p-cut);
   kbAfterEdit(f);
 }
 function kbEnter(){
@@ -1485,8 +1517,7 @@ function kbEnter(){
   if(f === titleIn){
     kbReset();
     focusField(bodyIn);
-    var n = bodyIn.value.length;
-    try{ bodyIn.setSelectionRange(n, n); }catch(e){}
+    setCaret(bodyIn, bodyIn.value.length);
     return;
   }
   kbChar('\n');
@@ -1496,8 +1527,9 @@ function kbEnter(){
 function focusField(f){
   KB.field = f;
   kbReset();
+  KB.caret = f.value.length; KB.selA = KB.caret; KB.selB = KB.caret;
   try{ f.focus(); }catch(e){}
-  setTimeout(function(){ ensureVisible(f); }, 120);
+  setTimeout(function(){ setCaret(f, KB.caret); ensureVisible(f); }, 120);
 }
 function ensureVisible(f){
   if(kbMode !== 'custom' || !kbShown) return;
@@ -1610,16 +1642,48 @@ barKb.addEventListener('click', function(ev){
 [titleIn, bodyIn].forEach(function(f){
   f.addEventListener('focus', function(){
     KB.field = f;
-    kbReset();
-    var n = f.value.length;
-    if(caretOf(f) === 0 && n > 0){
-      try{ f.setSelectionRange(n, n); }catch(e){}
+    if(kbMode === 'custom'){
+      /* 캐럿은 우리가 들고 있는다 (readOnly textarea의 DOM 캐럿은 믿지 않는다) */
+      if(KB.caret < 0 || KB.caret > f.value.length) KB.caret = f.value.length;
+      KB.selA = KB.caret; KB.selB = KB.caret;
+      setCaret(f, KB.caret);
+    } else {
+      kbReset();
     }
     layoutDock();
   });
   f.addEventListener('blur', function(){
-    kbReset();
+    if(kbMode !== 'custom') kbReset();
   });
+  /* 손가락으로 커서를 옮기거나 드래그로 선택하면 그 위치를 받아 온다 */
+  f.addEventListener('pointerdown', function(){
+    if(kbMode !== 'custom') return;
+    KB.field = f;
+    setTimeout(function(){ syncField(f); }, 0);
+  });
+  f.addEventListener('pointerup', function(){
+    if(kbMode !== 'custom') return;
+    setTimeout(function(){ syncField(f); }, 30);
+  });
+  f.addEventListener('keyup', function(){
+    if(kbMode !== 'custom') return;
+    syncField(f);
+  });
+});
+
+/* 드래그 선택이 끝나면 선택 범위를 기억 (우리가 옮긴 직후는 무시) */
+document.addEventListener('selectionchange', function(){
+  if(kbMode !== 'custom') return;
+  if(Date.now() < KB.sup) return;
+  var f = kbFieldNow();
+  var a = null;
+  try{ a = document.activeElement; }catch(e){}
+  if(!f || a !== f) return;
+  var sel = readDomSel(f);
+  if(!sel) return;
+  if(sel.a === KB.selA && sel.b === KB.selB) return;
+  KB.caret = sel.a; KB.selA = sel.a; KB.selB = sel.b;
+  kbReset();
 });
 
 /* =====================================================================
