@@ -485,9 +485,25 @@ body[data-kb="native"] .kb,body[data-kb="off"] .kb{display:none}
 .viewer.on{display:grid}
 .viewer img{max-width:100%;max-height:82vh;border-radius:8px;box-shadow:0 18px 40px -18px #000}
 
-#fileIn{position:absolute;left:-9999px;top:0;width:1px;height:1px;opacity:0}
+#fileIn,#bgFileIn,#cstFileIn{position:absolute;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none}
 
 /* ---------------- paper patterns ---------------- */
+.caretbar{position:absolute;width:2px;border-radius:1px;background:var(--acc);z-index:4;
+  pointer-events:none;display:none;animation:caretblink 1.06s steps(1,end) infinite}
+.caretbar.on{display:block}
+@keyframes caretblink{0%,49%{opacity:1}50%,100%{opacity:0}}
+#caretMirror{position:absolute;left:-99999px;top:0;visibility:hidden;pointer-events:none;
+  white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere}
+.swrow{display:flex;flex-wrap:wrap;gap:7px;margin:2px 0 0}
+.sw{width:26px;height:26px;border-radius:50%;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.9), 0 1px 4px -2px rgba(120,60,90,.7);
+  transition:transform .12s}
+.sw:active{transform:scale(.9)}
+.sw.on{box-shadow:0 0 0 2px var(--acc), inset 0 0 0 2px #fff}
+.huerng{flex:1 1 auto;min-width:0;height:28px;-webkit-appearance:none;appearance:none;border-radius:8px;
+  background:linear-gradient(90deg,#ff0040,#ff9a00,#ffe600,#4bff00,#00ffbf,#00b3ff,#4b00ff,#ff00c8,#ff0040)}
+.huerng::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;
+  background:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.95), 0 2px 6px -2px rgba(60,30,50,.7)}
 .paperbg{position:absolute;inset:0;z-index:-1;display:none;pointer-events:none;
   border-radius:20px;overflow:hidden;
   background-repeat:no-repeat;background-size:cover;background-position:center}
@@ -572,6 +588,7 @@ body[data-kb="native"] .kb,body[data-kb="off"] .kb{display:none}
       <div class="paperwrap">
         <article class="paper" data-paper="grid" id="paper">
           <div class="paperbg" id="paperBg" aria-hidden="true"></div>
+          <div class="caretbar" id="caretBar" aria-hidden="true"></div>
           <div class="tape"></div>
           <input class="title" id="titleIn" maxlength="60" placeholder="제목 (없어도 괜찮아요)">
           <div class="meta">
@@ -591,6 +608,7 @@ body[data-kb="native"] .kb,body[data-kb="off"] .kb{display:none}
 <input type="file" id="bgFileIn" accept="image/*">
 <input type="file" id="cstFileIn" accept="image/*">
 <div id="audioBox" aria-hidden="true"></div>
+<div id="caretMirror" aria-hidden="true"></div>
 
 <div class="dock" id="dock">
   <div class="dockin">
@@ -990,6 +1008,8 @@ var trashBtn = document.getElementById('trashBtn');
 var kbModeBtn= document.getElementById('kbModeBtn');
 var paperEl  = document.getElementById('paper');
 var paperBg  = document.getElementById('paperBg');
+var caretBar = document.getElementById('caretBar');
+var caretMirror = document.getElementById('caretMirror');
 var titleIn  = document.getElementById('titleIn');
 var bodyIn   = document.getElementById('bodyIn');
 var metaDate = document.getElementById('metaDate');
@@ -1064,6 +1084,7 @@ function showList(){
   cur = null;
   kbReset();
   clearSelection();
+  hideCaret();
   renderList();
   layoutDock();
 }
@@ -1190,6 +1211,72 @@ function rgbCss(c, alpha){
   return (alpha === undefined) ? 'rgb('+c[0]+','+c[1]+','+c[2]+')'
                               : 'rgba('+c[0]+','+c[1]+','+c[2]+','+alpha+')';
 }
+var PALETTE = [
+  '#f77bab','#ff8fa3','#ffb3c7','#f2a06a','#ffc078',
+  '#ffd166','#e8c96a','#b8e0a0','#8fd4b8','#5cbf99',
+  '#7fd1d8','#8cc4e8','#8aa8f0','#a08aec','#c39bf0',
+  '#e58ac8','#e8a0a0','#c9a88a','#b0b8c4','#ffeaf3'
+];
+function hslToHex(h, sat, light){
+  h = ((h % 360) + 360) % 360;
+  var sN = sat / 100, lN = light / 100;
+  function f(n){
+    var k = (n + h / 30) % 12;
+    var a = sN * Math.min(lN, 1 - lN);
+    return lN - a * Math.max(-1, Math.min(k - 3, Math.min(9 - k, 1)));
+  }
+  function h2(x){ var v = Math.round(x * 255).toString(16); return v.length === 1 ? '0' + v : v; }
+  return '#' + h2(f(0)) + h2(f(8)) + h2(f(4));
+}
+function hueOf(hex){
+  var c = hexRgb(hex);
+  var r = c[0]/255, g = c[1]/255, b = c[2]/255;
+  var mx = Math.max(r,g,b), mn = Math.min(r,g,b), d = mx - mn;
+  if(!d) return 340;
+  var h;
+  if(mx === r) h = ((g - b) / d) % 6;
+  else if(mx === g) h = (b - r) / d + 2;
+  else h = (r - g) / d + 4;
+  h = Math.round(h * 60);
+  return (h + 360) % 360;
+}
+function colorPicker(curHex, onLive, onCommit){
+  var wrap = el('div','cpick');
+  var row = el('div','swrow');
+  var chips = [];
+  var cur = (curHex || '').toLowerCase();
+  function mark(hex){
+    hex = (hex || '').toLowerCase();
+    for(var i=0;i<chips.length;i++) chips[i].classList.toggle('on', chips[i].getAttribute('data-c') === hex);
+  }
+  PALETTE.forEach(function(hex){
+    var b = el('button','sw');
+    b.type = 'button';
+    b.setAttribute('data-c', hex);
+    b.setAttribute('aria-label', hex);
+    b.style.background = hex;
+    if(hex === cur) b.classList.add('on');
+    b.addEventListener('click', function(){ mark(hex); onCommit(hex); });
+    chips.push(b);
+    row.appendChild(b);
+  });
+  wrap.appendChild(row);
+  var hrow = el('div','mkrow');
+  hrow.style.marginTop = '10px';
+  var lab = el('span','mklab'); lab.textContent = '색상 슬라이더';
+  hrow.appendChild(lab);
+  var rng = document.createElement('input');
+  rng.type = 'range'; rng.min = '0'; rng.max = '360'; rng.step = '2';
+  rng.className = 'huerng';
+  rng.value = String(hueOf(curHex));
+  function hueHex(){ return hslToHex(parseInt(rng.value, 10) || 0, 72, 72); }
+  rng.addEventListener('input', function(){ var hex = hueHex(); mark(hex); onLive(hex); });
+  rng.addEventListener('change', function(){ var hex = hueHex(); mark(hex); onCommit(hex); });
+  hrow.appendChild(rng);
+  wrap.appendChild(hrow);
+  return wrap;
+}
+
 function themeHex(){
   return APP_THEME.color || THEME_HEX[APP_THEME.id] || THEME_HEX.milk;
 }
@@ -1383,6 +1470,7 @@ function flushLayout(){
   growQueued = false;
   autoGrow();
   if(wantVisible){ wantVisible = false; ensureVisible(kbFieldNow()); }
+  queueCaret();
 }
 function queueLayout(vis){
   if(vis) wantVisible = true;
@@ -1568,6 +1656,7 @@ function setCaret(f, pos){
   KB.caret = pos; KB.selA = pos; KB.selB = pos;
   KB.sup = Date.now() + 220;          // 내가 옮긴 동안의 selectionchange 무시
   try{ f.setSelectionRange(pos, pos); }catch(e){}
+  queueCaret();
 }
 function readDomSel(f){
   try{
@@ -1671,8 +1760,49 @@ function focusField(f){
   kbReset();
   KB.caret = f.value.length; KB.selA = KB.caret; KB.selB = KB.caret;
   try{ f.focus(); }catch(e){}
-  setTimeout(function(){ setCaret(f, KB.caret); ensureVisible(f); }, 120);
+  setTimeout(function(){ setCaret(f, KB.caret); ensureVisible(f); queueCaret(); }, 120);
 }
+/* ---- 깜빡이는 커서 막대기 (readOnly textarea에는 시스템 캐럿이 없다) ---- */
+var caretQueued = false;
+function queueCaret(){
+  if(caretQueued) return;
+  caretQueued = true;
+  requestAnimationFrame(function(){ caretQueued = false; drawCaret(); });
+}
+function hideCaret(){ try{ caretBar.classList.remove('on'); }catch(e){} }
+function drawCaret(){
+  if(!cur || kbMode !== 'custom' || !kbShown){ hideCaret(); return; }
+  if(bodyEl.getAttribute('data-view') !== 'edit'){ hideCaret(); return; }
+  var f = kbFieldNow();
+  if(!f){ hideCaret(); return; }
+  var cs;
+  try{ cs = getComputedStyle(f); }catch(e){ hideCaret(); return; }
+  var pos = Math.max(0, Math.min(KB.caret < 0 ? f.value.length : KB.caret, f.value.length));
+  var st = caretMirror.style;
+  st.width = (f.clientWidth || 0) + 'px';
+  st.fontFamily = cs.fontFamily;
+  st.fontSize = cs.fontSize;
+  st.fontWeight = cs.fontWeight;
+  st.lineHeight = cs.lineHeight;
+  st.letterSpacing = cs.letterSpacing;
+  st.padding = cs.padding;
+  st.boxSizing = 'border-box';
+  caretMirror.textContent = f.value.slice(0, pos);
+  var mark = document.createElement('span');
+  mark.textContent = '|';
+  caretMirror.appendChild(mark);
+  var mx = mark.offsetLeft, my = mark.offsetTop, mh = mark.offsetHeight || parseInt(cs.lineHeight, 10) || 16;
+  var fr = f.getBoundingClientRect();
+  var pr = paperEl.getBoundingClientRect();
+  var left = fr.left - pr.left + mx;
+  var top = fr.top - pr.top + my;
+  caretBar.style.left = Math.round(left) + 'px';
+  caretBar.style.top = Math.round(top) + 'px';
+  caretBar.style.height = Math.max(13, Math.round(mh)) + 'px';
+  caretBar.classList.add('on');
+}
+window.addEventListener('scroll', function(){ queueCaret(); }, {passive:true});
+
 function ensureVisible(f){
   if(kbMode !== 'custom' || !kbShown) return;
   var limit = window.innerHeight - dockH - 10;
@@ -2744,22 +2874,14 @@ function buildSection(kind){
 
     var clab = el('div','sectlabel'); clab.textContent = 'MY COLOR';
     clab.style.marginTop = '13px'; sheetBody.appendChild(clab);
-    var crow = el('div','mkrow');
-    var cl = el('span','mklab'); cl.textContent = '직접 색 고르기';
-    crow.appendChild(cl);
-    var ci = document.createElement('input');
-    ci.type = 'color';
-    ci.className = 'mkcolor';
-    ci.value = themeHex();
-    ci.addEventListener('input', function(){ applyThemeColor(ci.value); });
-    ci.addEventListener('change', function(){
-      saveAppTheme({id:'custom', color:ci.value});
-      var all = g4.querySelectorAll('.ttile');
-      for(var i=0;i<all.length;i++) all[i].classList.remove('on');
-      toast('내 색으로 바꿨어요 🎨');
-    });
-    crow.appendChild(ci);
-    sheetBody.appendChild(crow);
+    sheetBody.appendChild(colorPicker(themeHex(),
+      function(hex){ applyThemeColor(hex); },
+      function(hex){
+        saveAppTheme({id:'custom', color:hex});
+        var all = g4.querySelectorAll('.ttile');
+        for(var i=0;i<all.length;i++) all[i].classList.remove('on');
+        toast('내 색으로 바꿨어요 🎨');
+      }));
     var cnote = el('div','cstnote'); cnote.style.marginTop = '9px';
     cnote.textContent = '고른 색이 배경·버튼까지 앱 전체에 퍼져요. 다음에 열어도 그대로예요.';
     sheetBody.appendChild(cnote);
@@ -2782,22 +2904,15 @@ function buildSection(kind){
       krow.appendChild(cell);
     });
     sheetBody.appendChild(krow);
-    var krow2 = el('div','mkrow');
-    krow2.style.marginTop = '10px';
-    var kl = el('span','mklab'); kl.textContent = '직접 색 고르기';
-    krow2.appendChild(kl);
-    var kid = document.createElement('input');
-    kid.type = 'color';
-    kid.className = 'mkcolor';
-    kid.value = KB_COLOR;
-    kid.addEventListener('input', function(){ applyKbColor(kid.value); });
-    kid.addEventListener('change', function(){
-      saveKbColor(kid.value);
-      var all = krow.querySelectorAll('.kbsw');
-      for(var i=0;i<all.length;i++) all[i].classList.remove('on');
-    });
-    krow2.appendChild(kid);
-    sheetBody.appendChild(krow2);
+    var klab = el('div','sectlabel'); klab.textContent = 'MY KEY COLOR';
+    klab.style.marginTop = '15px'; sheetBody.appendChild(klab);
+    sheetBody.appendChild(colorPicker(KB_COLOR,
+      function(hex){ applyKbColor(hex); },
+      function(hex){
+        saveKbColor(hex);
+        var all = krow.querySelectorAll('.kbsw');
+        for(var i=0;i<all.length;i++) all[i].classList.remove('on');
+      }));
     var knote = el('div','cstnote'); knote.style.marginTop = '9px';
     knote.textContent = '투명 얼음 키캡의 틴트와 눌렸을 때 빛깔이 바뀌어요.';
     sheetBody.appendChild(knote);
