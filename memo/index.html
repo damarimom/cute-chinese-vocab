@@ -12,6 +12,11 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gaegu:wght@400;700&family=Nanum+Pen+Script&family=Hahmlet:wght@400;600&family=Do+Hyeon&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/quiple/galmuri/dist/galmuri.css">
 <title>메모</title>
 <style>
 /* ---------------- base ---------------- */
@@ -27,9 +32,12 @@ html{-webkit-text-size-adjust:100%;color-scheme:light}
   --keyA:rgba(255,255,255,.42); --keyB:rgba(255,255,255,.16); --keyC:rgba(255,252,254,.10);
   --keyInk:#5f2f42; --keyFnA:rgba(255,255,255,.50); --keyFnB:rgba(255,206,227,.42);
   --keyDown:rgba(255,206,227,.62); --keyGlow:rgba(255,150,195,.55);
+  --font-display:var(--font-display);
+  --font-body:'Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif;
+  --font-hand:var(--font-hand);
 }
 body{
-  font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif;
+  font-family:var(--font-body);
   color:var(--ink);
   background:var(--bg);
   min-height:100dvh;
@@ -64,7 +72,7 @@ body[data-view="list"] .app{padding-bottom:calc(env(safe-area-inset-bottom) + 24
 /* ---------------- header ---------------- */
 .top{display:flex;align-items:center;gap:6px;min-height:38px;margin-bottom:7px}
 .brand{flex:1 1 auto;min-width:0;display:flex;align-items:baseline;gap:6px;padding-left:2px}
-.brand b{font-family:'Jua','Pretendard',sans-serif;font-weight:400;font-size:17px;color:var(--ink);letter-spacing:.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand b{font-family:var(--font-display);font-weight:400;font-size:17px;color:var(--ink);letter-spacing:.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .brand span{font-family:'JetBrains Mono',monospace;font-size:8px;letter-spacing:1.6px;color:#c98fa8;opacity:.9}
 .iconbtn{
   flex:0 0 auto;width:36px;height:36px;border-radius:13px;display:grid;place-items:center;
@@ -103,11 +111,11 @@ body[data-view="list"] .app{padding-bottom:calc(env(safe-area-inset-bottom) + 24
 
 /* ---------------- list ---------------- */
 .listhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 2px 10px}
-.listhead .cnt{font-family:'Jua',sans-serif;font-size:14px;color:#8a5468}
+.listhead .cnt{font-family:var(--font-display);font-size:14px;color:#8a5468}
 .listhead .cnt em{font-style:normal;font-family:'JetBrains Mono',monospace;font-size:11px;color:#c98fa8;margin-left:4px}
 .newbtn{
   flex:0 0 auto;height:32px;padding:0 14px;border-radius:13px;
-  font-family:'Jua',sans-serif;font-size:13px;color:#fff;
+  font-family:var(--font-display);font-size:13px;color:#fff;
   background:linear-gradient(180deg,var(--acc),var(--acc2));
   box-shadow:inset 0 1px 0 rgba(255,255,255,.7), 0 3px 0 -1px var(--acc2), 0 8px 14px -10px rgba(190,80,120,.9);
   transition:transform .16s cubic-bezier(.2,1.5,.45,1)
@@ -127,9 +135,9 @@ body[data-view="list"] .app{padding-bottom:calc(env(safe-area-inset-bottom) + 24
 .card .ctape{position:absolute;left:16px;top:-8px;width:64px;height:19px;border-radius:3px;
   background:var(--tape);transform:rotate(-4deg);opacity:.9;
   box-shadow:0 1px 2px rgba(150,90,120,.15)}
-.card h3{margin:0 0 4px;font-family:'Jua',sans-serif;font-weight:400;font-size:15.5px;color:var(--ink);
+.card h3{margin:0 0 4px;font-family:var(--font-display);font-weight:400;font-size:15.5px;color:var(--ink);
   line-height:1.35;word-break:break-word;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
-.card .prev{margin:0 0 9px;font-family:'Gaegu',sans-serif;font-size:13.5px;line-height:1.45;color:var(--ink2);
+.card .prev{margin:0 0 9px;font-family:var(--font-hand);font-size:13.5px;line-height:1.45;color:var(--ink2);
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word;
   min-height:38px;white-space:pre-wrap}
 .card .foot{display:flex;align-items:center;gap:8px;font-family:'JetBrains Mono',monospace;font-size:9.5px;
@@ -141,7 +149,7 @@ body[data-view="list"] .app{padding-bottom:calc(env(safe-area-inset-bottom) + 24
 
 .emptycard{position:relative;border-radius:18px;padding:26px 18px;text-align:center;
   background:#fffafc;box-shadow:0 0 0 1px rgba(255,255,255,.9),0 10px 22px -18px rgba(190,110,150,.8)}
-.emptycard p{margin:0 0 12px;font-family:'Gaegu',sans-serif;font-size:15px;color:#a87c90;line-height:1.5}
+.emptycard p{margin:0 0 12px;font-family:var(--font-hand);font-size:15px;color:#a87c90;line-height:1.5}
 .emptycard .big{font-size:30px;display:block;margin-bottom:4px}
 
 /* ---------------- paper (editor) ---------------- */
@@ -167,7 +175,7 @@ body[data-view="list"] .app{padding-bottom:calc(env(safe-area-inset-bottom) + 24
 
 .title{
   display:block;width:100%;border:0;background:transparent;outline:none;
-  font-family:'Jua',sans-serif;font-size:19px;line-height:1.3;color:var(--ink);
+  font-family:var(--font-display);font-size:19px;line-height:1.3;color:var(--ink);
   padding:1px 0 0;
 }
 .title::placeholder{color:var(--ink2);opacity:.55}
@@ -180,7 +188,7 @@ body[data-view="list"] .app{padding-bottom:calc(env(safe-area-inset-bottom) + 24
 
 .body{
   display:block;width:100%;border:0;background:transparent;outline:none;resize:none;
-  font-family:'Gaegu','Pretendard',sans-serif;font-size:16.5px;line-height:28px;color:var(--ink);
+  font-family:var(--font-hand);font-size:16.5px;line-height:28px;color:var(--ink);
   padding:0;margin:2px 0 0;overflow:hidden;min-height:112px;
   caret-color:var(--acc);
 }
@@ -247,7 +255,7 @@ body[data-view="edit"] .dock{display:block}
 .bar button{
   flex:1 1 0;min-width:0;height:46px;border-radius:16px;display:flex;flex-direction:column;
   align-items:center;justify-content:center;gap:1px;
-  font-family:'Jua',sans-serif;font-size:10.5px;color:#7a4a5c;
+  font-family:var(--font-display);font-size:10.5px;color:#7a4a5c;
   background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(255,244,249,.78));
   box-shadow:inset 0 1px 0 #fff, 0 0 0 1px rgba(255,255,255,.9),
              0 4px 0 -2px rgba(246,211,225,.9), 0 9px 16px -13px rgba(190,90,130,.9);
@@ -289,7 +297,7 @@ body[data-kb="native"] .kb,body[data-kb="off"] .kb{display:none}
 .key{
   position:relative;flex:1 1 0;min-width:0;height:54px;border-radius:12px;
   display:flex;align-items:center;justify-content:center;
-  font-family:'Jua','Pretendard',sans-serif;font-size:20px;line-height:1;color:var(--keyInk);
+  font-family:var(--font-display);font-size:20px;line-height:1;color:var(--keyInk);
   background:linear-gradient(180deg, var(--keyA) 0%, var(--keyB) 46%, var(--keyC) 100%);
   box-shadow:
      inset 0 1px 0 rgba(255,255,255,1),
@@ -336,7 +344,7 @@ body[data-kb="native"] .kb,body[data-kb="off"] .kb{display:none}
 .sheet .grab{flex:0 0 auto;width:38px;height:4px;border-radius:2px;background:#f3cfdd;margin:2px auto 8px}
 .sheetin{max-width:470px;margin:0 auto;width:100%;min-width:0;display:flex;flex-direction:column;min-height:0}
 .sheettop{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
-.sheettop b{font-family:'Jua',sans-serif;font-weight:400;font-size:15px;color:#5d3243}
+.sheettop b{font-family:var(--font-display);font-weight:400;font-size:15px;color:#5d3243}
 .sheettop button{width:30px;height:30px;border-radius:11px;font-size:13px;color:#8a5468;background:#fff4f9;
   box-shadow:inset 0 0 0 1px rgba(255,205,225,.8)}
 .sheetbody{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;min-height:0;
@@ -420,7 +428,7 @@ body[data-kb="native"] .kb,body[data-kb="off"] .kb{display:none}
 .prow{display:flex;gap:8px;margin-top:2px}
 .pbtn{flex:1 1 0;min-width:0;height:46px;border-radius:14px;
   display:flex;align-items:center;justify-content:center;gap:5px;
-  font-family:'Jua',sans-serif;font-size:13px;color:#7a4a5c;
+  font-family:var(--font-display);font-size:13px;color:#7a4a5c;
   background:#fff6fa;box-shadow:inset 0 0 0 1px rgba(255,200,222,.85);
   transition:transform .12s cubic-bezier(.2,1.5,.45,1)}
 .pbtn:active{transform:scale(.96)}
@@ -454,10 +462,10 @@ body[data-kb="native"] .kb,body[data-kb="off"] .kb{display:none}
 .confirm.on{display:grid}
 .confirm .box{width:100%;max-width:300px;background:#fffafc;border-radius:22px;padding:20px 18px 15px;
   text-align:center;box-shadow:0 20px 40px -22px rgba(120,50,85,.9)}
-.confirm .box p{margin:0 0 4px;font-family:'Jua',sans-serif;font-size:15px;color:#5d3243}
-.confirm .box small{display:block;margin-bottom:14px;font-family:'Gaegu',sans-serif;font-size:13px;color:#a87c90}
+.confirm .box p{margin:0 0 4px;font-family:var(--font-display);font-size:15px;color:#5d3243}
+.confirm .box small{display:block;margin-bottom:14px;font-family:var(--font-hand);font-size:13px;color:#a87c90}
 .confirm .row{display:flex;gap:8px}
-.confirm .row button{flex:1 1 0;height:44px;border-radius:15px;font-family:'Jua',sans-serif;font-size:13.5px}
+.confirm .row button{flex:1 1 0;height:44px;border-radius:15px;font-family:var(--font-display);font-size:13.5px}
 .confirm .row .no{color:#7a4a5c;background:#fff2f7;box-shadow:inset 0 0 0 1px rgba(255,200,222,.9)}
 .confirm .row .yes{color:#fff;background:linear-gradient(180deg,var(--acc),var(--acc2));
   box-shadow:inset 0 1px 0 rgba(255,255,255,.5), 0 3px 0 -1px var(--acc2)}
@@ -1216,6 +1224,42 @@ function saveAppTheme(t){
   APP_THEME = t;
   lset('memo_theme', JSON.stringify(t));
   applyAppTheme();
+}
+
+/* ---- 글꼴 ---- */
+var FONTS = [
+  ['Pretendard','Pretendard','깔끔고딕'],
+  ['Jua','Jua','동글주아'],
+  ['Gaegu','Gaegu','손글씨'],
+  ['Nanum Pen',"'Nanum Pen Script'",'펜글씨'],
+  ['Galmuri11','Galmuri11','픽셀'],
+  ['Hahmlet','Hahmlet','책명조'],
+  ['Do Hyeon','Do Hyeon','간판체']
+];
+var APP_FONT = 'Pretendard';
+function fontEntry(name){
+  for(var i=0;i<FONTS.length;i++) if(FONTS[i][0] === name) return FONTS[i];
+  return FONTS[0];
+}
+function applyFont(name){
+  var f = fontEntry(name);
+  var fam = f[1] + ", 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif";
+  var r = document.documentElement.style;
+  r.setProperty('--font-display', fam);
+  r.setProperty('--font-body', fam);
+  r.setProperty('--font-hand', fam);
+  try{ document.body.style.fontFamily = fam; }catch(e){}
+}
+function saveFont(name){
+  APP_FONT = fontEntry(name)[0];
+  lset('memo_font', APP_FONT);
+  applyFont(APP_FONT);
+  toast(APP_FONT + ' 글꼴로 바꿨어요 🔤');
+}
+function loadFont(){
+  var v = ls('memo_font');
+  APP_FONT = fontEntry(v || 'Pretendard')[0];
+  return APP_FONT;
 }
 
 /* ---- 키패드 색 (앱 테마와 별도) ---- */
@@ -2402,6 +2446,7 @@ function openSheet(kind){
     sheetTitle.textContent = '⚙️ 설정';
     renderSection('theme');
     renderSection('kb');
+    renderSection('font');
     renderSection('paper');
     renderSection('sound');
   } else {
@@ -2410,7 +2455,7 @@ function openSheet(kind){
 }
 function renderSection(kind){
   if(CUR_SHEET === 'settings'){
-    var heads = {theme:'APP COLOR', kb:'KEYPAD COLOR', paper:'PAPER', sound:'ASMR SOUND'};
+    var heads = {theme:'APP COLOR', kb:'KEYPAD COLOR', font:'FONT', paper:'PAPER', sound:'ASMR SOUND'};
     if(heads[kind]){
       var h = el('div','sectlabel');
       h.textContent = heads[kind];
@@ -2544,6 +2589,24 @@ function renderSection(kind){
       row.appendChild(done);
       sheetBody.appendChild(row);
     }
+  } else if(kind === 'font'){
+    if(CUR_SHEET !== 'settings') sheetTitle.textContent = '🔤 글꼴';
+    var frow = el('div','shaperow');
+    FONTS.forEach(function(f){
+      var c = el('button','schip fontchip' + (APP_FONT === f[0] ? ' on' : ''));
+      c.type = 'button';
+      c.textContent = f[2];
+      c.style.fontFamily = f[1] + ", 'Pretendard', sans-serif";
+      c.addEventListener('click', function(){
+        saveFont(f[0]);
+        openSheet(CUR_SHEET);
+      });
+      frow.appendChild(c);
+    });
+    sheetBody.appendChild(frow);
+    var fnote = el('div','cstnote'); fnote.style.marginTop = '9px';
+    fnote.textContent = '제목·본문·버튼 글씨가 한 번에 바뀌어요.';
+    sheetBody.appendChild(fnote);
   } else if(kind === 'paper'){
     if(CUR_SHEET !== 'settings') sheetTitle.textContent = '🗒 속지 고르기';
     var g3 = el('div','pgrid');
@@ -2793,6 +2856,7 @@ function layoutDock(){
   loadAppTheme();
   applyAppTheme();
   applyKbColor(loadKbColor());
+  applyFont(loadFont());
   loadCustom();
   var s = ls('memo_sound');
   app.sound = (s && SOUND_MODES[s]) ? s : 'cream';
