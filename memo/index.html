@@ -829,7 +829,7 @@ body[data-kb="native"] .kb,body[data-kb="off"] .kb{display:none}
 
     <section class="view" id="editView">
       <div class="paperwrap">
-        <article class="paper" data-paper="grid" id="paper">
+        <article class="paper" data-paper="plain" id="paper">
           <div class="paperbg" id="paperBg" aria-hidden="true"></div>
           <div class="caretbar" id="caretBar" aria-hidden="true"></div>
           <div class="tape"></div>
@@ -1125,7 +1125,8 @@ function playPool(file){
     if(e.paused || e.ended){ a = e; break; }
   }
   if(!a) a = p.els[p.i];
-  try{ a.currentTime = 0; }catch(e){}
+  /* 이미 돌고 있는 클립만 되감기 — 멈춰 있는 클립에 currentTime을 넣으면 WKWebView가 탐색을 일으켜 무겁다 */
+  if(!a.paused && !a.ended){ try{ a.currentTime = 0; }catch(e){} }
   try{
     var pr = a.play();
     if(pr && pr.catch) pr.catch(function(){
@@ -1138,12 +1139,23 @@ function playPool(file){
     });
   }catch(e){}
 }
+/* AudioContext가 없는 환경(피클 앱 WKWebView)의 <audio> 폴백은 글자 렌더가 끝난 다음 틱으로 미루고,
+   45ms 안의 초고속 연타는 겹쳐 울리지 않게 가볍게 건너뛴다.
+   (WKWebView에서 <audio>.play()는 메인 스레드를 80~150ms 막는다) */
+var poolTimer = 0, lastPoolAt = 0, POOL_GAP = 45;
 function playFile(file){
-  /* 준비된 오디오 버퍼가 있으면 Web Audio로 (iOS Safari 확실 재생) */
+  /* 준비된 오디오 버퍼가 있으면 Web Audio로 (사파리·깃허브는 0.05ms) */
   if(playBuffer(file)) return;
   decodeClip(file);
-  /* 컨텍스트가 running이 아닐 땀엔 이 <audio> 풀 폴백이 지금 바로 울린다 — 무음 없음 */
-  playPool(file);
+  if(poolTimer) return;                      /* 이미 예약된 소리가 있으면 쌓지 않는다 */
+  var now = Date.now();
+  if(now - lastPoolAt < POOL_GAP) return;    /* 45ms 안 초고속 연타는 소리 하나로 */
+  lastPoolAt = now;
+  poolTimer = setTimeout(function(){
+    poolTimer = 0;
+    lastPoolAt = Date.now();
+    playPool(file);
+  }, 0);
 }
 var tapTurn = 0;
 function playSound(kind){
@@ -1337,10 +1349,10 @@ function parseMemo(raw){
   m.paper = (m.paper === 'line' || m.paper === 'dot' || m.paper === 'check' || m.paper === 'plain' || m.paper === 'photo') ? m.paper : '';
   if(!m.paper){
     var _lp = ls('memo_paper');
-    m.paper = (_lp === 'line' || _lp === 'dot' || _lp === 'check' || _lp === 'plain') ? _lp : 'grid';
+    m.paper = (_lp === 'line' || _lp === 'dot' || _lp === 'check' || _lp === 'plain') ? _lp : 'plain';
   }
   m.customBg = (typeof m.customBg === 'string' && m.customBg.indexOf('data:image/') === 0) ? m.customBg : '';
-  if(m.paper === 'photo' && !m.customBg) m.paper = 'grid';
+  if(m.paper === 'photo' && !m.customBg) m.paper = 'plain';
   m.theme = (m.theme === 'peach' || m.theme === 'mint' || m.theme === 'lav' || m.theme === 'lemon') ? m.theme : 'milk';
   m.created = m.created || Date.now();
   m.updated = m.updated || m.created;
@@ -1413,7 +1425,7 @@ function hasContent(m){
       {uid:uid(), k:'st1', x:17, y:62, s:.13, r:-12},
       {uid:uid(), k:'st2', x:80, y:66, s:.15, r:9}
     ],
-    paper:'grid', theme:'milk', created:now, updated:now
+    paper:'plain', theme:'milk', created:now, updated:now
   };
   lset('memo_m1', JSON.stringify(m));
   lset('memo_seq','1');
@@ -1740,7 +1752,7 @@ function startNew(){
           photoPos: (ls('memo_lastppos') === 'bottom' ? 'bottom' : 'top'),
           photoSize: (function(){ var v = parseFloat(ls('memo_lastpsize'));
                                  return (isFinite(v) && v >= 0 && v <= 1) ? v : PS_MID; })(),
-          paper: (function(){ var p = ls('memo_paper') || ls('memo_lastpaper'); return (p === 'line' || p === 'dot' || p === 'check' || p === 'plain') ? p : 'grid'; })(),
+          paper: (function(){ var p = ls('memo_paper') || ls('memo_lastpaper'); return (p === 'line' || p === 'dot' || p === 'check' || p === 'plain') ? p : 'plain'; })(),
           theme: (ls('memo_lasttheme') || 'milk'),
           created: Date.now(), updated: Date.now() };
   curFresh = true;
@@ -2117,11 +2129,11 @@ function paperColorBar(){
   rst.textContent = '↺ 기본 속지색';
   rst.addEventListener('click', function(){
     primeAudio();
-    savePaperColor('');
-    st.h = hueOf(themeHex()); st.l = 97;
+    savePaperColor(DEFAULT_PAPER_COLOR);
+    st.h = hueOf(DEFAULT_PAPER_COLOR); st.l = 100;
     syncRng();
-    mark('');
-    toast('테마 속지색으로 돌아왔어요');
+    mark(DEFAULT_PAPER_COLOR);
+    toast('기본 흰 속지색으로 돌아왔어요');
   });
   wrap.appendChild(rst);
   return wrap;
@@ -2302,7 +2314,7 @@ function setPhotoPaper(url){
   cur.customBg = url;
   cur.paper = 'photo';  if(!lset('memo_'+cur.id, JSON.stringify(cur))){
     cur.customBg = prevBg || '';
-    cur.paper = (prevBg ? prevPaper : 'grid');
+    cur.paper = (prevBg ? prevPaper : 'plain');
     applyPaperOn();
     toast('사진이 커서 저장 공간이 부족해요 🥲');
     return false;
@@ -2317,15 +2329,16 @@ function setPhotoPaper(url){
 function clearPhotoPaper(){
   if(!cur) return;
   cur.customBg = '';
-  cur.paper = 'grid';
-  lset('memo_lastpaper', 'grid');
-  lset('memo_paper', 'grid');
+  cur.paper = 'plain';
+  lset('memo_lastpaper', 'plain');
+  lset('memo_paper', 'plain');
   saveNow();
   applyPaperOn();
 }
 
 /* ---- 속지 색(종이 색) ---- */
 var PAPER_COLOR = '';            /* '' 이면 앱 테마의 기본 속지색을 따른다 */
+var DEFAULT_PAPER_COLOR = '#ffffff';   /* 속지 색을 따로 고르지 않았을 때의 종이색 — 흰색 */
 var PAPER_SAT = 42;              /* 속지 색조 슬라이더의 채도 */
 var PAPER_SWATCH = ['#ffffff','#fff9ea','#fff1f5','#eef7ff','#f5f0ff','#eefaf2',
                     '#fff3ea','#fdfae5','#f4f5f8','#f0e8db'];
@@ -2335,6 +2348,13 @@ function applyPaperColor(hex){
   if(!PAPER_COLOR){
     /* 테마 속지색으로 되돌리기 */
     try{ applyThemeColor(themeHex()); }catch(e){}
+  } else if(PAPER_COLOR === DEFAULT_PAPER_COLOR){
+    /* 기본 흰 종이 — 종이만 흰색이고, 그 위의 칩·슬라이더 톤은 테마색을 살짝 남깁니다 */
+    var r0 = document.documentElement.style;
+    var tc = hexRgb(themeHex()), W = [255,255,255];
+    r0.setProperty('--paper', DEFAULT_PAPER_COLOR);
+    r0.setProperty('--paper2', rgbCss(mixRgb(tc, W, .86)));
+    r0.setProperty('--line', rgbCss(mixRgb(tc, W, .30), .32));
   } else {
     var r = document.documentElement.style;
     var c = hexRgb(PAPER_COLOR);
@@ -2346,7 +2366,8 @@ function applyPaperColor(hex){
 }
 function loadPaperColor(){
   var v = ls('memo_paper_color');
-  applyPaperColor((v && /^#[0-9a-fA-F]{6}$/.test(v)) ? v : '');
+  /* 사용자가 고른 속지 색이 있으면 그 색, 없으면 기본 흰 종이 */
+  applyPaperColor((v && /^#[0-9a-fA-F]{6}$/.test(v)) ? v : DEFAULT_PAPER_COLOR);
   return PAPER_COLOR;
 }
 function savePaperColor(hex){
@@ -2355,15 +2376,26 @@ function savePaperColor(hex){
   else ldel('memo_paper_color');
 }
 
-/* 실제 높이를 다시 재는 건 한 프레임에 한 번만 (타건마다 동기 리페을 방지) */
+/* 실제 높이를 다시 재는 건 한 프레임에 한 번만 (타건마다 동기 리페을 방지)
+   height='auto'로 되돌리는 건 글이 줄었을 때만 — 늘어날 땐 지금 높이로 넘칠 때만 키운다. */
 var lastGrowLen = -2, growQueued = false, wantVisible = false;
 function autoGrow(){
   if(!cur) return;
   var len = bodyIn.value.length;
   if(len === lastGrowLen) return;
+  var shrunk = (len < lastGrowLen);
   lastGrowLen = len;
-  bodyIn.style.height = 'auto';
-  bodyIn.style.height = Math.max(112, bodyIn.scrollHeight) + 'px';
+  if(shrunk){
+    /* 지웠을 때만 높이를 다시 잰다 (한 줄 줄었는데도 긴 글 전체 레이아웃이 도는 걸 막는다) */
+    bodyIn.style.height = 'auto';
+    bodyIn.style.height = Math.max(112, bodyIn.scrollHeight) + 'px';
+    return;
+  }
+  /* 늘어날 때: 지금 높이로 넘칠 때만 키운다 — 매 타건 height:auto 동기 리플로우 없음 */
+  var need = bodyIn.scrollHeight;
+  if(need > bodyIn.clientHeight + 1){
+    bodyIn.style.height = Math.max(112, need) + 'px';
+  }
 }
 function flushLayout(){
   growQueued = false;
@@ -2395,7 +2427,7 @@ function saveNow(){
 }
 function queueSave(){
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(saveNow, 600);
+  saveTimer = setTimeout(saveNow, 900);   /* WKWebView 저장 브리지 호출을 줄인다 */
 }
 function closeEditor(){
   clearTimeout(saveTimer);
@@ -2580,8 +2612,8 @@ function kbAfterEdit(f){
   if(!cur) return;
   if(f === bodyIn){ cur.body = bodyIn.value; }
   else if(f === titleIn){ cur.title = titleIn.value; }
-  queueSave();
-  drawCaretNow();               // 글자 바로 뒤에 커서를 즉시 붙인다
+  queueSave();                  // 저장은 600ms 디바운스 — 타건마다 localStorage에 쓰지 않는다
+  queueCaret();                 // 커서는 다음 프레임에 한 번만 (연속 타건 시 프레임당 1회)
   queueLayout(true);
 }
 /* 선택 영역을 지운다 (전체 선택 후 ⌫/입력 모두 이 경로를 탄다) */
@@ -2672,10 +2704,11 @@ function focusField(f){
 /* ---- 깜빡이는 커서 막대기 (readOnly textarea에는 시스템 캐럿이 없다) ---- */
 var caretRAF = 0;
 var lastCaretField = null, lastCaretWidth = -1;
+var caretStyleDirty = true;      /* 열기·회전·창 크기 변경 때만 미러 폭·글꼴을 다시 잰다 */
 var mirPrefix = '', mirNode = null, mirMark = null, caretSolidTimer = null;
 /* 글꼴·줄높이 등은 에디터를 열 때 한 번만 읽어 둔다 (타건마다 getComputedStyle 금지) */
 var csCache = { title:null, body:null };
-function clearStyleCache(){ csCache.title = null; csCache.body = null; }
+function clearStyleCache(){ csCache.title = null; csCache.body = null; caretStyleDirty = true; }
 function fieldStyle(f){
   var k = (f === titleIn) ? 'title' : 'body';
   if(csCache[k]) return csCache[k];
@@ -2727,8 +2760,8 @@ function drawCaret(){
   if(!cs){ hideCaret(); return; }
   var pos = Math.max(0, Math.min(KB.caret < 0 ? f.value.length : KB.caret, f.value.length));
   var st = caretMirror.style;
-  var fw = f.clientWidth || 0;
-  if(lastCaretField !== f || lastCaretWidth !== fw){
+  if(lastCaretField !== f || caretStyleDirty){
+    var fw = f.clientWidth || 0;            // 폭 읽기(강제 레이아웃)는 열기·크기 변경 때만
     st.width = fw + 'px';
     st.fontFamily = cs.fontFamily;
     st.fontSize = cs.fontSize;
@@ -2739,6 +2772,7 @@ function drawCaret(){
     st.boxSizing = 'border-box';
     lastCaretField = f;
     lastCaretWidth = fw;
+    caretStyleDirty = false;
     mirPrefix = ''; mirNode = null;          // 폭·글꼴이 바뀌면 미러를 새로 만든다
   }
   if(!mirMark){ mirMark = document.createElement('span'); mirMark.textContent = '|'; }
@@ -2755,6 +2789,8 @@ function drawCaret(){
   caretKeepSolid();
 }
 window.addEventListener('scroll', function(){ queueCaret(); }, {passive:true});
+/* 화면 폭이 바뀌면(회전·창 크기·키보드 전환) 다음 프레임에 미러 폭을 다시 잡는다 */
+window.addEventListener('resize', function(){ caretStyleDirty = true; queueCaret(); });
 
 function ensureVisible(f){
   if(kbMode !== 'custom' || !kbShown) return;
@@ -2774,26 +2810,31 @@ function releaseKeys(){
   clearHold();
 }
 /* 키 하나를 누른 순간의 처리 — 터치·마우스·펜이 같은 경로를 쓴다 */
+/* 키를 누는 순간: 키 눌린 모습과 글자를 먼저(0ms) 그리고 소리는 맨 뒤로.
+   피클 앱(WKWebView)엔 AudioContext가 없어 <audio>.play()가 메인 스레드를 막기 때문에
+   입력을 먼저 끝내야 타자가 씹히지 않는다. */
 function pressKey(b, x, y){
   if(!b) return;
   if(!primed) primeAudio();            // 오디오 잠금 해제는 처음 한 번만
   var snd = b.getAttribute('data-snd') || 'tap';
-  playSound(snd);                      // 소리는 글자 입력보다 먼저, 즉시
-  b.classList.add('down');
+  b.classList.add('down');             /* 손가락이 닿은 즉시 키가 눌린 모습부터 */
   var act = b.getAttribute('data-act');
   var ch = b.getAttribute('data-ch');
 
-  if(act === 'shift'){ kbShift = !kbShift; buildKb(); return; }
-  if(act === 'lang'){ kbLang = kbLang === 'ko' ? 'en' : 'ko'; kbShift = false; buildKb(); return; }
-  if(act === 'num'){ kbSym = !kbSym; kbShift = false; buildKb(); return; }
-  if(act === 'back'){ kbBack(); startHold(); return; }
-  if(act === 'space'){ startSpacePad(b, x, y); return; }
-  if(act === 'enter'){ kbEnter(); return; }
+  if(act === 'shift'){ kbShift = !kbShift; buildKb(); playSound(snd); return; }
+  if(act === 'lang'){ kbLang = kbLang === 'ko' ? 'en' : 'ko'; kbShift = false; buildKb(); playSound(snd); return; }
+  if(act === 'num'){ kbSym = !kbSym; kbShift = false; buildKb(); playSound(snd); return; }
+  if(act === 'back'){ kbBack(); startHold(); playSound(snd); return; }
+  if(act === 'space'){ startSpacePad(b, x, y); playSound(snd); return; }
+  if(act === 'enter'){ kbEnter(); playSound(snd); return; }
   if(ch !== null && ch !== undefined){
     if(!kbSym && kbLang === 'ko') jamoInput(ch);
     else kbChar(ch);
     if(kbShift && !kbSym){ kbShift = false; buildKb(); }
+    playSound(snd);                    /* 글자가 찍힌 뒤에 소리 */
+    return;
   }
+  playSound(snd);
 }
 function keyFrom(el0){
   if(!el0 || !el0.closest) return null;
