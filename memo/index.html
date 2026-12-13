@@ -8,10 +8,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="다이어리">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
-<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=2">
+<link rel="manifest" href="manifest.webmanifest?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Cute+Font&family=Do+Hyeon&family=Dongle&family=Gaegu:wght@400;700&family=Gamja+Flower&family=Hahmlet:wght@400;600&family=Hanna&family=Hi+Melody&family=Jua&family=Kirang+Haerang&family=Nanum+Brush+Script&family=Nanum+Pen+Script&family=Single+Day&display=swap">
@@ -819,7 +819,7 @@ body[data-kb="native"] .kb,body[data-kb="off"] .kb{display:none}
       <i class="ch sw" data-h="sw"></i><i class="ch se" data-h="se"></i>
     </div>
   </div>
-  <p class="crophint">손가락으로 네모를 끌어 원하는 부분만 남겨 보세요</p>
+  <p class="crophint">모서리를 끌어 자를 영역을 정해 보세요 · 빈 곳을 끌면 새로 그려져요</p>
   <div class="cropbar">
     <button class="cbtn ghost" id="cropReset" type="button">전체</button>
     <button class="cbtn no" id="cropCancel" type="button">취소</button>
@@ -3033,6 +3033,7 @@ function finishFiles(){
     var one = (filesAdded === 1);
     flashSaved();
     primeAudio();
+    openPhotoCtl(last);
     if(one){
       /* 한 장만 올렸을 땀엔 바로 자를지 물어본다 — 그대로 넣기도 한 번에 */
       askConfirm({
