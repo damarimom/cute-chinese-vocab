@@ -2961,13 +2961,17 @@ function caretAtPoint(f, cx, cy){
     m.textContent = txt;
     var node = m.firstChild;
     if(!node) return 0;
+    /* 미러 상자의 좌표는 화면 밖(-99999px)이라 그대로 쓰면 안 된다.
+       미러 안 위치를 메모지 안 위치로 옮겨서 비교한다. */
+    var mr = m.getBoundingClientRect();
     var rg = document.createRange();
     var n = txt.length;
     function rectAt(i){
       try{
         rg.setStart(node, i); rg.setEnd(node, Math.min(i + 1, n));
         var rc = rg.getBoundingClientRect();
-        return (rc && (rc.width || rc.height)) ? rc : null;
+        if(!rc || (!rc.width && !rc.height)) return null;
+        return { l: rc.left - mr.left + r.left, t: rc.top - mr.top + r.top, w: rc.width, h: rc.height };
       }catch(e){ return null; }
     }
     /* 인덱스가 커질수록 아래로 내려가므로 cy가 처음 나오는 자리를 찾는다 */
@@ -2976,7 +2980,7 @@ function caretAtPoint(f, cx, cy){
       var mid = (lo + hi) >> 1;
       var rc0 = rectAt(mid);
       if(!rc0){ lo = mid + 1; continue; }
-      if(rc0.top + rc0.height / 2 < cy) lo = mid + 1;
+      if(rc0.t + rc0.h / 2 < cy) lo = mid + 1;
       else hi = mid - 1;
     }
     var from = Math.max(0, lo - 48), to = Math.min(n - 1, lo + 48);
@@ -2984,13 +2988,13 @@ function caretAtPoint(f, cx, cy){
     for(var i=from;i<=to;i++){
       var rc = rectAt(i);
       if(!rc) continue;
-      var dy = Math.abs(rc.top + rc.height/2 - cy);
-      var dx = (cx < rc.left) ? (rc.left - cx) : (cx > rc.right ? cx - rc.right : 0);
+      var dy = Math.abs(rc.t + rc.h/2 - cy);
+      var dx = (cx < rc.l) ? (rc.l - cx) : (cx > rc.l + rc.w ? cx - (rc.l + rc.w) : 0);
       var score = dy * 5 + dx;
       if(score < bestScore){ bestScore = score; best = i; bestRect = rc; }
     }
     if(best < 0 || !bestRect) return txt.length;
-    if(cx > bestRect.left + bestRect.width/2) best = best + 1;
+    if(cx > bestRect.l + bestRect.w/2) best = best + 1;
     return Math.max(0, Math.min(best, txt.length));
   }catch(e){ return -1; }
 }
