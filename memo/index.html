@@ -207,7 +207,7 @@ body[data-mode="edit"] .title{padding-right:28px}
 .emptycard .big{font-size:30px;display:block;margin-bottom:4px}
 
 .carddel{
-  position:absolute;bottom:6px;right:7px;z-index:3;width:26px;height:26px;border-radius:50%;
+  position:absolute;top:10px;right:10px;z-index:3;width:24px;height:24px;border-radius:50%;
   display:grid;place-items:center;font-size:11px;line-height:1;color:#b06a86;
   background:linear-gradient(180deg,rgba(255,255,255,.97),rgba(255,240,247,.92));
   box-shadow:inset 0 0 0 1px rgba(255,190,215,.85), 0 2px 6px -3px rgba(190,90,130,.8);
@@ -215,7 +215,8 @@ body[data-mode="edit"] .title{padding-right:28px}
 }
 .carddel:active{transform:scale(.88)}
 .cardwrap{position:relative;min-width:0}
-.card .foot{padding-right:32px}
+/* 카드 우상단 × 자리를 비워 두기 (제목·첫 줄만) */
+.card h3,.card .prev{padding-right:26px}
 
 /* ---------------- paper (editor) ---------------- */
 .paperwrap{position:relative}
