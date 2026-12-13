@@ -10,6 +10,12 @@
 <meta name="application-name" content="딸기계산기">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
+<!-- 웹폰트: 🔤 글꼴에서 고른 글씨가 iPhone Safari에서도 실제로 보이도록 (미니앱 원본에는 넣지 않는다) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gaegu:wght@400;700&family=Nanum+Pen+Script&family=Do+Hyeon&family=Hahmlet:wght@400..900&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
 <title>딸기우유 ASMR 계산기</title>
 <style>
 /* ---------------- base ---------------- */
@@ -17,7 +23,7 @@
 html,body{margin:0;padding:0;overflow-x:hidden}
 html{-webkit-text-size-adjust:100%}
 body{
-  font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif;
+  font-family:var(--font-read);
   color:var(--ink);
   background:var(--bg2);
   min-height:100dvh;
@@ -37,6 +43,10 @@ button{-webkit-appearance:none;appearance:none;font-family:inherit;font-size:inh
   --ring:rgba(255,255,255,.75);
   /* pink backlight under the ice keycaps */
   --led:rgba(255,160,200,.55); --ledSoft:rgba(255,160,200,.26); --led2:#ff9ec4; --ledFlash:rgba(255,200,225,.9);
+  /* 글꼴은 아래 변수 하나로 갈아 끼운다 (🔤 글꼴) */
+  --font-read:'Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif;
+  --font-title:'Jua','Pretendard',sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
 }
 
 /* ---------------- background ---------------- */
@@ -67,8 +77,8 @@ button{-webkit-appearance:none;appearance:none;font-family:inherit;font-size:inh
 /* ---------------- brand ---------------- */
 .brand{display:flex;align-items:center;gap:6px;padding:0 4px;height:22px;flex:0 0 auto}
 .brand .berry{width:16px;height:16px;flex:0 0 auto;filter:drop-shadow(0 1px 1px rgba(200,120,150,.35))}
-.brand b{font-family:'Jua','Pretendard',sans-serif;font-weight:400;font-size:13.5px;color:var(--ink-strong);letter-spacing:.2px}
-.brand span{font-family:'JetBrains Mono',monospace;font-size:8.5px;letter-spacing:1.4px;color:var(--ink-soft);opacity:.85;transform:translateY(1px)}
+.brand b{font-family:var(--font-title);font-weight:400;font-size:13.5px;color:var(--ink-strong);letter-spacing:.2px}
+.brand span{font-family:var(--font-mono);font-size:8.5px;letter-spacing:1.4px;color:var(--ink-soft);opacity:.85;transform:translateY(1px)}
 
 /* ---------------- sound row ---------------- */
 .sound{display:flex;flex-wrap:nowrap;gap:5px;min-width:0;flex:0 0 auto;
@@ -78,7 +88,7 @@ button{-webkit-appearance:none;appearance:none;font-family:inherit;font-size:inh
 .snd{
   flex:0 0 auto;display:flex;align-items:center;gap:4px;
   height:30px;padding:0 9px;border:0;border-radius:12px;
-  font-family:'Pretendard',sans-serif;font-weight:700;font-size:11.5px;color:var(--ink-soft);white-space:nowrap;
+  font-family:var(--font-read);font-weight:700;font-size:11.5px;color:var(--ink-soft);white-space:nowrap;
   background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(255,255,255,.62));
   box-shadow:inset 0 1px 0 #fff, 0 0 0 1px rgba(255,255,255,.85), 0 3px 6px -4px var(--padGlow);
   transition:transform .06s ease-out,background .18s,box-shadow .18s,color .18s;
@@ -116,7 +126,39 @@ button{-webkit-appearance:none;appearance:none;font-family:inherit;font-size:inh
 .sw.pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;margin:0;-webkit-appearance:none;appearance:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .sep{flex:0 0 auto;width:1px;height:18px;background:var(--padEdge);opacity:.7;margin:0 1px}
 
-/* ---------------- display ---------------- */
+/* ---------------- font picker ---------------- */
+.sw.font{background:linear-gradient(180deg,#fff,#fff6fa);
+  box-shadow:inset 0 0 0 1.5px var(--padEdge), 0 2px 6px -3px rgba(120,70,95,.35);
+  display:flex;align-items:center;justify-content:center;color:var(--ink-strong);line-height:1;padding:0}
+.sw.font span{font-size:14px;transition:font-family .2s}
+.fontPop{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;
+  background:rgba(96,52,72,.26);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.fontPop[hidden]{display:none}
+.fp-card{width:100%;max-width:470px;margin:0 auto;padding:14px 15px calc(env(safe-area-inset-bottom) + 14px);
+  border-radius:26px 26px 0 0;background:linear-gradient(175deg,#fff 0%,#fff4f8 100%);
+  box-shadow:0 -14px 42px -18px rgba(150,80,110,.55), inset 0 1px 0 #fff;
+  animation:fpUp .26s cubic-bezier(.2,1.1,.3,1)}
+@keyframes fpUp{from{transform:translateY(18px);opacity:.4}to{transform:translateY(0);opacity:1}}
+.fp-head{display:flex;align-items:center;gap:6px;font-family:var(--font-title);font-size:14px;color:var(--ink-strong)}
+.fp-head b{font-weight:400}
+.fp-head .x{margin-left:auto;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;
+  font-size:12px;color:var(--ink-soft);background:rgba(255,255,255,.95);
+  box-shadow:inset 0 0 0 1.5px var(--padEdge);cursor:pointer}
+.fp-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:11px}
+.fp{display:flex;flex-direction:column;align-items:flex-start;gap:0;min-width:0;text-align:left;
+  padding:8px 10px 7px;border-radius:15px;line-height:1.2;color:var(--ink-strong);
+  background:rgba(255,255,255,.94);box-shadow:inset 0 0 0 1.5px var(--padEdge);
+  transition:transform .07s ease-out, box-shadow .18s, background .25s}
+.fp.down{transform:scale(.97)}
+.fp b{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-weight:400;font-size:17px}
+.fp small{font-family:var(--font-read);font-size:9.5px;font-weight:700;letter-spacing:.04em;color:var(--ink-soft)}
+.fp.on{background:linear-gradient(180deg,#fff 0%,var(--op1) 100%);
+  box-shadow:inset 0 0 0 2px var(--acc2), 0 4px 10px -6px var(--opGlow)}
+.fp:last-child{grid-column:1 / -1}
+.fp-hint{margin:9px 2px 0;font-size:10.5px;color:var(--ink-soft);text-align:center}
+
+
 .display{
   position:relative;flex:0 0 auto;margin-top:2px;
   border-radius:26px;padding:13px 16px 12px;
@@ -138,13 +180,13 @@ button{-webkit-appearance:none;appearance:none;font-family:inherit;font-size:inh
 @keyframes float{0%,100%{transform:translateY(0) scale(1);opacity:.55}50%{transform:translateY(-8px) scale(1.08);opacity:.85}}
 
 .expr-row{position:relative;display:flex;align-items:baseline;gap:7px;height:17px;z-index:1}
-.ghost{flex:0 0 auto;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink-soft);opacity:0;transition:opacity .2s}
+.ghost{flex:0 0 auto;font-family:var(--font-mono);font-size:11px;color:var(--ink-soft);opacity:0;transition:opacity .2s}
 .ghost.show{opacity:.6}
 .expr{flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-align:right;
-  font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:500;color:var(--ink-soft);
+  font-family:var(--font-mono);font-size:13px;font-weight:500;color:var(--ink-soft);
   letter-spacing:-.2px}
 .value{position:relative;z-index:1;text-align:right;
-  font-family:'JetBrains Mono',monospace;font-weight:700;
+  font-family:var(--font-mono);font-weight:700;
   font-size:clamp(32px,10.6vw,44px);line-height:1.16;
   letter-spacing:-1.4px;color:var(--ink-strong);
   white-space:nowrap;overflow:hidden;
@@ -154,7 +196,7 @@ button{-webkit-appearance:none;appearance:none;font-family:inherit;font-size:inh
 .value.pop{animation:pop .26s cubic-bezier(.2,1.7,.4,1)}
 @keyframes pop{0%{transform:scale(.93);opacity:.55}55%{transform:scale(1.035)}100%{transform:scale(1);opacity:1}}
 .conv{position:relative;z-index:1;margin-top:4px;align-self:flex-end;
-  font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;
+  font-family:var(--font-mono);font-size:12px;font-weight:600;
   color:var(--ink-strong);
   background:rgba(255,255,255,.72);
   border-radius:10px;padding:3px 9px;
@@ -165,13 +207,13 @@ button{-webkit-appearance:none;appearance:none;font-family:inherit;font-size:inh
 /* ---------------- quick chips ---------------- */
 .quick{display:flex;gap:7px;flex:0 0 auto;padding:0 2px}
 .chip{flex:0 0 auto;height:31px;padding:0 12px;border:0;border-radius:11px;
-  font-family:'Pretendard',sans-serif;font-weight:700;font-size:12px;
+  font-family:var(--font-read);font-weight:700;font-size:12px;
   color:var(--ink-strong);
   background:linear-gradient(180deg,#fff,var(--fn2));
   box-shadow:inset 0 1px 0 #fff, inset 0 0 0 1px rgba(255,255,255,.9), 0 3px 0 -1px var(--fnEdge), 0 5px 9px -7px var(--padGlow);
   transition:transform .06s ease-out,box-shadow .06s ease-out;touch-action:manipulation}
 .chip.down{transform:translateY(3px);box-shadow:inset 0 1px 3px rgba(150,90,120,.18),0 0 0 0 var(--fnEdge)}
-.chip .mono{font-family:'JetBrains Mono',monospace;letter-spacing:.3px}
+.chip .mono{font-family:var(--font-mono);letter-spacing:.3px}
 
 /* ---------------- keypad: clear ice keycaps ---------------- */
 .pad{position:relative;flex:1 1 auto;display:grid;grid-template-columns:repeat(4,1fr);
@@ -210,7 +252,7 @@ button{-webkit-appearance:none;appearance:none;font-family:inherit;font-size:inh
 .key{
   position:relative;display:flex;align-items:center;justify-content:center;
   border:0;padding:0;border-radius:15px;isolation:isolate;overflow:hidden;
-  font-family:'JetBrains Mono',ui-monospace,monospace;font-weight:700;
+  font-family:var(--font-mono);font-weight:700;
   font-size:clamp(18px,5.3vw,23px);letter-spacing:-.5px;
   color:var(--ink-strong);
   text-shadow:0 1px 0 rgba(255,255,255,.8);
@@ -262,7 +304,7 @@ button{-webkit-appearance:none;appearance:none;font-family:inherit;font-size:inh
 .key.num{--ice:rgba(255,255,255,.075)}
 .key.op{--ice:var(--ledSoft);}
 .key.fn{--ice:rgba(255,255,255,.14);
-  font-family:'Pretendard','Jua',sans-serif;font-weight:800;font-size:clamp(15px,4.3vw,18px);letter-spacing:0}
+  font-family:var(--font-read);font-weight:800;font-size:clamp(15px,4.3vw,18px);letter-spacing:0}
 .key.eq{--ice:var(--acc2);
   color:var(--on-acc);font-size:clamp(22px,6.4vw,27px);border-radius:17px;
   text-shadow:0 1px 2px rgba(150,60,100,.35);
@@ -342,6 +384,8 @@ audio{-webkit-tap-highlight-color:transparent}
     <button class="sw" data-base="#ffb59a" aria-label="복숭아 밀크"><i style="background:linear-gradient(180deg,#ffd6c4,#ffb59a)"></i></button>
     <div class="sep" aria-hidden="true"></div>
     <div class="sw pick" id="pickBtn" role="button" aria-label="직접 색 고르기"><i></i><em>🎨</em><input type="color" id="pick" value="#ff9ec4" aria-label="직접 색 고르기"></div>
+    <div class="sep" aria-hidden="true"></div>
+    <button class="sw font" id="fontBtn" aria-label="글꼴 바꾸기"><span id="fontIco" aria-hidden="true">가</span></button>
   </div>
 
   <section class="display" id="display" aria-label="계산 결과">
@@ -392,6 +436,14 @@ audio{-webkit-tap-highlight-color:transparent}
   </div>
 </main>
 
+<div class="fontPop" id="fontPop" hidden>
+  <div class="fp-card" role="dialog" aria-modal="true" aria-labelledby="fpTitle">
+    <div class="fp-head"><b id="fpTitle">🔤 글꼴</b><button class="x" id="fpClose" aria-label="닫기">✕</button></div>
+    <div class="fp-grid" id="fpGrid" role="group" aria-label="글꼴 고르기"></div>
+    <p class="fp-hint">누르면 계산기 글씨가 바로 바뀌고, 다음에 열어도 그대로예요</p>
+  </div>
+</div>
+
 <div id="audioBox" aria-hidden="true"></div>
 
 <script>
@@ -417,6 +469,36 @@ var SOUND_ORDER = ['latte','jellyberry','seasalt','pinksalt','honey','cream','je
 
 var state = { base:'#ff9ec4', sound:'latte', rate:198 };
 
+/* ================= 글꼴 ================= */
+/* 계산기 전체(--font-read/-title/-mono)를 고른 글꼴 하나로 바꾼다.
+   미니앱은 앱이 들고 있는 이름 글꼴을, GitHub Pages 쪽은 <head>의 웹폰트 CDN을 쓴다. */
+var FONTS = [
+  {k:'pretendard', n:'Pretendard', d:'깔끔',   f:"'Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif"},
+  {k:'jua',        n:'Jua',        d:'동글',   f:"'Jua','Pretendard',sans-serif"},
+  {k:'gaegu',      n:'Gaegu',      d:'손글씨', f:"'Gaegu','Pretendard',cursive"},
+  {k:'nanumpen',   n:'Nanum Pen',  d:'펜글씨', f:"'Nanum Pen Script','Nanum Pen','Gaegu',cursive"},
+  {k:'galmuri',    n:'Galmuri11',  d:'픽셀',   f:"'Galmuri11','Jua',monospace"},
+  {k:'hahmlet',    n:'Hahmlet',    d:'명조',   f:"'Hahmlet','Nanum Myeongjo',serif"},
+  {k:'dohyeon',    n:'Do Hyeon',   d:'도현',   f:"'Do Hyeon','Jua',sans-serif"}
+];
+var FONT_KEY = 'calc_font';
+function fontByKey(k){
+  for(var i=0;i<FONTS.length;i++){ if(FONTS[i].k === k) return FONTS[i]; }
+  return null;
+}
+function applyFont(k){
+  var f = fontByKey(k) || FONTS[0];
+  state.font = f.k;
+  var root = document.documentElement.style;
+  root.setProperty('--font-read', f.f);
+  root.setProperty('--font-title', f.f);
+  root.setProperty('--font-mono', f.f);
+  var ico = document.getElementById('fontIco');
+  if(ico) ico.style.fontFamily = f.f;
+  return f;
+}
+function saveFont(k){ try{ localStorage.setItem(FONT_KEY, k); }catch(e){} }
+
 /* ================= persisted state ================= */
 function load(){
   try{
@@ -426,6 +508,8 @@ function load(){
     if(s && SOUND_MODES[s]) state.sound = s;
     var r = parseInt(localStorage.getItem('strawberry.rate'),10);
     if(r===195||r===198||r===200) state.rate = r;
+    var ft = localStorage.getItem(FONT_KEY);
+    if(ft && fontByKey(ft)) state.font = ft;
   }catch(e){}
 }
 function save(k,v){ try{ localStorage.setItem('strawberry.'+k, v); }catch(e){} }
@@ -1128,6 +1212,7 @@ window.addEventListener('contextmenu', function(e){ if(e.target.closest && e.tar
 var KEYMAP = {'*':'×','x':'×','X':'×','/':'÷','-':'−','+':'+','.':'.',',':'.','%':'%','(':'(',')':')','=':'=','Enter':'=','Backspace':'del','Escape':'ac','Delete':'ac'};
 window.addEventListener('keydown', function(e){
   if(e.metaKey || e.ctrlKey || e.altKey) return;
+  if(fontPop && !fontPop.hidden) return;
   var k = null;
   if(/^\d$/.test(e.key)) k = e.key;
   else if(KEYMAP[e.key]) k = KEYMAP[e.key];
@@ -1190,8 +1275,48 @@ rateBtn.addEventListener('pointerdown', function(ev){
   rateBtn.addEventListener(t, function(){ rateBtn.classList.remove('down'); });
 });
 
+/* ================= ui: font picker ================= */
+var fontPop = document.getElementById('fontPop');
+var fpGrid = document.getElementById('fpGrid');
+var fontBtn = document.getElementById('fontBtn');
+function paintFonts(){
+  if(!fpGrid) return;
+  fpGrid.innerHTML = FONTS.map(function(f){
+    var on = (f.k === state.font);
+    return '<button type="button" class="fp' + (on ? ' on' : '') + '" data-f="' + f.k +
+      '" aria-pressed="' + (on ? 'true' : 'false') + '" style="font-family:' + f.f + '">' +
+      '<b>' + f.n + '</b><small>' + f.d + '</small></button>';
+  }).join('');
+}
+function openFonts(){ paintFonts(); if(fontPop) fontPop.hidden = false; }
+function closeFonts(){ if(fontPop) fontPop.hidden = true; }
+if(fontBtn){
+  fontBtn.addEventListener('click', function(ev){
+    ev.preventDefault();
+    primeAudio();
+    playSound('tap');
+    openFonts();
+  });
+}
+if(fontPop){
+  fontPop.addEventListener('click', function(ev){ if(ev.target === fontPop) closeFonts(); });
+  document.getElementById('fpClose').addEventListener('click', closeFonts);
+}
+if(fpGrid){
+  fpGrid.addEventListener('click', function(ev){
+    var b = ev.target.closest ? ev.target.closest('.fp') : null;
+    if(!b) return;
+    var f = applyFont(b.getAttribute('data-f'));
+    saveFont(f.k);
+    playSound('eq');
+    paintFonts();
+  });
+}
+
 /* ================= boot ================= */
 load();
+applyFont(state.font);
+paintFonts();
 buildMode(state.sound);
 applyPalette(state.base);
 paintSound();
