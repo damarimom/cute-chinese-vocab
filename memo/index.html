@@ -206,6 +206,17 @@ body[data-mode="edit"] .title{padding-right:28px}
 .emptycard p{margin:0 0 12px;font-family:var(--font-hand);font-size:15px;color:#a87c90;line-height:1.5}
 .emptycard .big{font-size:30px;display:block;margin-bottom:4px}
 
+.carddel{
+  position:absolute;bottom:6px;right:7px;z-index:3;width:26px;height:26px;border-radius:50%;
+  display:grid;place-items:center;font-size:11px;line-height:1;color:#b06a86;
+  background:linear-gradient(180deg,rgba(255,255,255,.97),rgba(255,240,247,.92));
+  box-shadow:inset 0 0 0 1px rgba(255,190,215,.85), 0 2px 6px -3px rgba(190,90,130,.8);
+  transition:transform .1s
+}
+.carddel:active{transform:scale(.88)}
+.cardwrap{position:relative;min-width:0}
+.card .foot{padding-right:32px}
+
 /* ---------------- paper (editor) ---------------- */
 .paperwrap{position:relative}
 .paper{
@@ -1680,6 +1691,7 @@ function renderList(){
   memos.forEach(function(m){ listGrid.appendChild(cardNode(m)); });
 }
 function cardNode(m){
+  var wrap = el('div','cardwrap');
   var c = el('button','card');
   c.type = 'button';
   c.setAttribute('data-paper', m.paper);
@@ -1720,7 +1732,19 @@ function cardNode(m){
     primeAudio();
     openMemo(m.id);
   });
-  return c;
+  wrap.appendChild(c);
+  /* 카드 오른쪽 아래 × — 확인창을 거쳐 지우고 목록을 다시 그린다 */
+  var del = el('button','carddel');
+  del.type = 'button';
+  del.setAttribute('aria-label','이 일기 지우기');
+  del.textContent = '✕';
+  del.addEventListener('click', function(ev){
+    ev.preventDefault();
+    ev.stopPropagation();
+    askDeleteById(m.id);
+  });
+  wrap.appendChild(del);
+  return wrap;
 }
 
 /* =====================================================================
@@ -5259,9 +5283,9 @@ backBtn.addEventListener('click', function(){ primeAudio(); closeEditor(); });
 newBtn.addEventListener('click', function(){ primeAudio(); startNew(); });
 newBtn2.addEventListener('click', function(){ primeAudio(); startNew(); });
 
-/* 일기 지우기 — 상단 🗑과 메모지 우상단 ×가 같은 확인창을 거친다 */
-function askDeleteMemo(){
-  if(!cur) return;
+/* 일기 지우기 — 상단 🗑, 메모지 우상단 ×, 목록 카드 오른쪽 아래 ×가 모두 같은 확인창을 거친다 */
+function askDeleteById(id){
+  if(!id) return;
   primeAudio();
   askConfirm({
     title: '이 일기를 지울까요?',
@@ -5269,14 +5293,16 @@ function askDeleteMemo(){
     no: '취소',
     yes: '지우기',
     onYes: function(){
-      if(!cur) return;
-      ldel('memo_'+cur.id);
-      cur = null; curFresh = false;
-      editing = false;
-      showList();
+      ldel('memo_'+id);
+      if(cur && cur.id === id){ cur = null; curFresh = false; editing = false; showList(); }
+      else { renderList(); }
       toast('일기를 지웠어요');
     }
   });
+}
+function askDeleteMemo(){
+  if(!cur) return;
+  askDeleteById(cur.id);
 }
 trashBtn.addEventListener('click', askDeleteMemo);
 paperDel && paperDel.addEventListener('click', function(ev){
