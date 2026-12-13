@@ -1150,7 +1150,11 @@ function parseMemo(raw){
                s:(typeof s.s === 'number' ? s.s : .14),
                r:(typeof s.r === 'number' ? s.r : 0) };
     }) : [];
-  m.paper = (m.paper === 'line' || m.paper === 'dot' || m.paper === 'check') ? m.paper : 'grid';
+  m.paper = (m.paper === 'line' || m.paper === 'dot' || m.paper === 'check' || m.paper === 'photo') ? m.paper : '';
+  if(!m.paper){
+    var _lp = ls('memo_paper');
+    m.paper = (_lp === 'line' || _lp === 'dot' || _lp === 'check') ? _lp : 'grid';
+  }
   m.customBg = (typeof m.customBg === 'string' && m.customBg.indexOf('data:image/') === 0) ? m.customBg : '';
   if(m.paper === 'photo' && !m.customBg) m.paper = 'grid';
   m.theme = (m.theme === 'peach' || m.theme === 'mint' || m.theme === 'lav' || m.theme === 'lemon') ? m.theme : 'milk';
@@ -1548,7 +1552,7 @@ function startNew(){
           photoPos: (ls('memo_lastppos') === 'bottom' ? 'bottom' : 'top'),
           photoSize: (function(){ var v = parseFloat(ls('memo_lastpsize'));
                                  return (isFinite(v) && v >= 0 && v <= 1) ? v : PS_MID; })(),
-          paper: (function(){ var p = ls('memo_lastpaper'); return (p === 'line' || p === 'dot' || p === 'check') ? p : 'grid'; })(),
+          paper: (function(){ var p = ls('memo_paper') || ls('memo_lastpaper'); return (p === 'line' || p === 'dot' || p === 'check') ? p : 'grid'; })(),
           theme: (ls('memo_lasttheme') || 'milk'),
           created: Date.now(), updated: Date.now() };
   curFresh = true;
@@ -1842,8 +1846,7 @@ function setPhotoPaper(url){
   if(!cur || !url) return false;
   var prevBg = cur.customBg, prevPaper = cur.paper;
   cur.customBg = url;
-  cur.paper = 'photo';
-  if(!lset('memo_'+cur.id, JSON.stringify(cur))){
+  cur.paper = 'photo';  if(!lset('memo_'+cur.id, JSON.stringify(cur))){
     cur.customBg = prevBg || '';
     cur.paper = (prevBg ? prevPaper : 'grid');
     applyPaperOn();
@@ -1862,6 +1865,7 @@ function clearPhotoPaper(){
   cur.customBg = '';
   cur.paper = 'grid';
   lset('memo_lastpaper', 'grid');
+  lset('memo_paper', 'grid');
   saveNow();
   applyPaperOn();
 }
@@ -3863,6 +3867,7 @@ function buildSection(kind){
         cur.paper = p[0];
         applyPaperOn();
         lset('memo_lastpaper', p[0]);
+        lset('memo_paper', p[0]);
         saveNow(); closeSheet();
         toast(p[1]+' 속지로 바꿨어요');
       });
@@ -3884,6 +3889,7 @@ function buildSection(kind){
       if(!cur) return;
       if(cur.customBg){
         cur.paper = 'photo';
+        lset('memo_paper', 'photo');
         applyPaperOn(); saveNow(); closeSheet();
         toast('내 사진 속지로 바꿨어요 🖼️');
       } else {
