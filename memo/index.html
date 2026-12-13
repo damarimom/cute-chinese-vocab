@@ -98,6 +98,46 @@ body[data-view="list"] .app{padding-bottom:calc(env(safe-area-inset-bottom) + 24
 .iconbtn:active{transform:scale(.93)}
 .iconbtn[hidden]{display:none}
 
+/* ---- 읽기/수정 전환 버튼 ---- */
+.modepill{
+  flex:0 0 auto;height:36px;padding:0 11px;border-radius:13px;display:inline-flex;
+  align-items:center;justify-content:center;gap:3px;
+  font-family:var(--font-display);font-size:12.5px;line-height:1;color:#8a5468;white-space:nowrap;
+  background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(255,255,255,.66));
+  box-shadow:inset 0 1px 0 #fff, 0 0 0 1px rgba(255,255,255,.9), 0 4px 8px -6px var(--sh);
+  transition:transform .12s cubic-bezier(.2,1.5,.45,1)
+}
+.modepill:active{transform:scale(.94)}
+.modepill.on{color:#fff;background:linear-gradient(180deg,var(--acc),var(--acc2));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5), 0 4px 10px -6px var(--acc2)}
+.modepill[hidden]{display:none}
+
+/* 메모지 오른쪽 위 ×— 누르면 확인창을 거쳐 지운다 */
+.paperdel{
+  position:absolute;top:7px;right:7px;z-index:7;width:26px;height:26px;border-radius:50%;
+  display:grid;place-items:center;font-size:12px;line-height:1;color:#b06a86;
+  background:linear-gradient(180deg,rgba(255,255,255,.97),rgba(255,240,247,.92));
+  box-shadow:inset 0 0 0 1px rgba(255,190,215,.85), 0 2px 6px -3px rgba(190,90,130,.8);
+  transition:transform .1s
+}
+.paperdel:active{transform:scale(.88)}
+.paperdel[hidden]{display:none}
+
+/* ---- 읽기(보기) 모드: 누르거나 끌 수 있는 편집 장치를 모두 먹통으로 ---- */
+body[data-mode="read"] .paperdel,
+body[data-mode="read"] .ddel,
+body[data-mode="read"] .polaroid .del,
+body[data-mode="read"] #photoCtl,
+body[data-mode="read"] .stkbar,
+body[data-mode="read"] .stkgrip{display:none}
+body[data-mode="read"] .stk{pointer-events:none}
+body[data-mode="read"] .kindrow button,
+body[data-mode="read"] .datebtn,
+body[data-mode="read"] .mood{pointer-events:none}
+body[data-mode="read"][data-view="edit"] .dock{display:none}
+/* 수정 모드에선 우상단 × 자리를 비워 둔다 */
+body[data-mode="edit"] .title{padding-right:28px}
+
 /* ---------------- sound row ---------------- */
 .sounds{display:flex;flex-wrap:nowrap;gap:5px;min-width:0;
   overflow-x:auto;overflow-y:hidden;padding:1px 2px 5px;
@@ -352,7 +392,9 @@ body[data-view="list"] .app{padding-bottom:calc(env(safe-area-inset-bottom) + 24
 /* ================= dock: tools + keyboard ================= */
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:20;display:none}
 body[data-view="edit"] .dock{display:block}
-.dockin{max-width:470px;margin:0 auto;padding:0 7px calc(env(safe-area-inset-bottom) + 5px)}
+.dockin{max-width:470px;margin:0 auto;padding:0 7px 5px}
+/* 키보드가 숨었을 때는 툴바가 홈 인디케이터 위에 오도록 */
+body[data-kb="native"] .dockin,body[data-kb="off"] .dockin{padding-bottom:calc(env(safe-area-inset-bottom) + 5px)}
 
 .bar{display:flex;gap:6px;padding:6px 1px 6px;min-width:0;
   touch-action:none;-webkit-user-select:none;user-select:none}
@@ -372,7 +414,8 @@ body[data-view="edit"] .dock{display:block}
 
 .kb{
   position:relative;border-radius:20px 20px 16px 16px;
-  padding:5px 5px 6px;
+  /* 아이폰 기본 키보드의 지구·마이크 줄만큼 아래를 비워 키 줄 높이를 맞춘다 (아이콘 없이 여백만) */
+  padding:5px 5px calc(env(safe-area-inset-bottom, 0px) + 44px);
   background:linear-gradient(178deg, var(--kb1) 0%, var(--kb2) 48%, var(--kb3) 100%);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.96), 0 0 0 1px rgba(255,255,255,.75),
              0 -12px 28px -20px var(--sh);
@@ -660,6 +703,8 @@ body[data-kb="native"] .kb,body[data-kb="off"] .kb{display:none}
 .caretbar{position:absolute;width:2px;border-radius:1px;background:var(--acc);z-index:4;
   pointer-events:none;display:none;animation:caretblink 1.06s steps(1,end) infinite}
 .caretbar.on{display:block}
+/* 타자 치는 동안에는 깜빡임 없이 또렷하게 — 손을 멈추면 다시 깜빡인다 */
+.caretbar.solid{animation:none;opacity:1}
 @keyframes caretblink{0%,49%{opacity:1}50%,100%{opacity:0}}
 #caretMirror{position:absolute;left:-99999px;top:0;visibility:hidden;pointer-events:none;
   white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere}
@@ -742,7 +787,7 @@ body[data-kb="native"] .kb,body[data-kb="off"] .kb{display:none}
 @media (max-height:720px){
   .key{height:48px;font-size:18.5px}
   .bar button{height:44px}
-  .kb{padding:6px 5px 8px}
+  .kb{padding:6px 5px calc(env(safe-area-inset-bottom, 0px) + 36px)}
   .kbtop{padding-bottom:4px}
 }
 @media (min-width:700px){
