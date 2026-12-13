@@ -135,9 +135,9 @@ body[data-view="list"] .app{padding-bottom:calc(env(safe-area-inset-bottom) + 24
 .card .ctape{position:absolute;left:16px;top:-8px;width:64px;height:19px;border-radius:3px;
   background:var(--tape);transform:rotate(-4deg);opacity:.9;
   box-shadow:0 1px 2px rgba(150,90,120,.15)}
-.card h3{margin:0 0 4px;font-family:var(--font-display);font-weight:400;font-size:15.5px;color:var(--ink);
+.card h3{margin:0 0 4px;font-family:var(--font-display);font-weight:400;font-size:15.5px;color:var(--inkA, var(--ink));
   line-height:1.35;word-break:break-word;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
-.card .prev{margin:0 0 9px;font-family:var(--font-hand);font-size:13.5px;line-height:1.45;color:var(--ink2);
+.card .prev{margin:0 0 9px;font-family:var(--font-hand);font-size:13.5px;line-height:1.45;color:var(--inkB, var(--ink2));
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word;
   min-height:38px;white-space:pre-wrap}
 .card .foot{display:flex;align-items:center;gap:8px;font-family:'JetBrains Mono',monospace;font-size:9.5px;
@@ -175,7 +175,7 @@ body[data-view="list"] .app{padding-bottom:calc(env(safe-area-inset-bottom) + 24
 
 .title{
   display:block;width:100%;border:0;background:transparent;outline:none;
-  font-family:var(--font-display);font-size:19px;line-height:1.3;color:var(--ink);
+  font-family:var(--font-display);font-size:19px;line-height:1.3;color:var(--inkA, var(--ink));
   padding:1px 0 0;
 }
 .title::placeholder{color:var(--ink2);opacity:.55}
@@ -211,7 +211,7 @@ body[data-view="list"] .app{padding-bottom:calc(env(safe-area-inset-bottom) + 24
 
 .body{
   display:block;width:100%;border:0;background:transparent;outline:none;resize:none;
-  font-family:var(--font-hand);font-size:16.5px;line-height:28px;color:var(--ink);
+  font-family:var(--font-hand);font-size:16.5px;line-height:28px;color:var(--inkA, var(--ink));
   padding:0;margin:2px 0 0;overflow:hidden;min-height:112px;
   caret-color:var(--acc);
 }
@@ -636,6 +636,21 @@ body[data-kb="native"] .kb,body[data-kb="off"] .kb{display:none}
   background:linear-gradient(90deg,#ff0040,#ff9a00,#ffe600,#4bff00,#00ffbf,#00b3ff,#4b00ff,#ff00c8,#ff0040)}
 .huerng::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;
   background:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.95), 0 2px 6px -2px rgba(60,30,50,.7)}
+/* 글씨 색(잉크) — 색조·밝기 슬라이더 + 미리보기 */
+.lrng{flex:1 1 auto;min-width:0;height:28px;-webkit-appearance:none;appearance:none;border-radius:8px;
+  background:linear-gradient(90deg,#000,#888,#fff)}
+.lrng::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;
+  background:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.95), 0 2px 6px -2px rgba(60,30,50,.7)}
+.inkpv{margin:11px 0 2px;padding:10px 12px;border-radius:13px;background:rgba(255,255,255,.62);
+  box-shadow:inset 0 0 0 1px var(--line)}
+.inkpv b{display:block;font-family:var(--font-display);font-weight:400;font-size:15px;line-height:1.3;
+  color:var(--inkA, var(--ink));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inkpv span{display:block;margin-top:2px;font-family:var(--font-hand);font-size:13.5px;line-height:1.45;
+  color:var(--inkB, var(--ink2))}
+.inkreset{display:inline-flex;align-items:center;gap:4px;height:31px;margin-top:6px;padding:0 12px;
+  border-radius:11px;font-family:'Pretendard',sans-serif;font-weight:700;font-size:11.5px;color:#7a4a5c;
+  background:#fff6fa;box-shadow:inset 0 0 0 1px rgba(255,200,222,.85)}
+.inkreset:active{transform:scale(.96)}
 .paperbg{position:absolute;inset:0;z-index:-1;display:none;pointer-events:none;
   border-radius:20px;overflow:hidden;
   background-repeat:no-repeat;background-size:cover;background-position:center}
@@ -811,7 +826,7 @@ body[data-kb="native"] .kb,body[data-kb="off"] .kb{display:none}
 </div>
 
 <div class="cropmask" id="cropMask" role="dialog" aria-label="사진 자르기">
-  <div class="crophead"><b>✂️ 사진 자르기</b><button id="cropX" type="button" aria-label="닫기">✕</button></div>
+  <div class="crophead"><b id="cropTitle">✂️ 사진 자르기</b><button id="cropX" type="button" aria-label="닫기">✕</button></div>
   <div class="cropstage" id="cropStage">
     <img id="cropImg" alt="자를 사진">
     <div class="cropbox" id="cropBox">
@@ -1720,6 +1735,154 @@ function colorPicker(curHex, onLive, onCommit){
   rng.addEventListener('change', function(){ var hex = hueHex(); mark(hex); onCommit(hex); });
   hrow.appendChild(rng);
   wrap.appendChild(hrow);
+  return wrap;
+}
+
+/* ---- 글씨 색(잉크) — 일기·메모 글씨 색을 색조·밝기 슬라이더로 ---- */
+var INK_COLOR = '';            /* '' 이면 테마 기본 글씨색 */
+var INK_FALLBACK = '#5d3243';  /* 기본 고동색 */
+var INK_SWATCH = ['#5d3243','#2b2329','#000000','#7a2f4a','#a83f5b','#b95a22',
+                  '#a8842c','#3e6b45','#2c6b6b','#2f5f96','#4b3f96','#8a2f80'];
+function inkHsl(hex){
+  var c = hexRgb(hex), r = c[0]/255, g = c[1]/255, b = c[2]/255;
+  var mx = Math.max(r,g,b), mn = Math.min(r,g,b), d = mx - mn;
+  var h = 0;
+  if(d){
+    if(mx === r) h = ((g - b) / d) % 6;
+    else if(mx === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+  }
+  h = Math.round(h * 60); if(h < 0) h += 360;
+  var l = (mx + mn) / 2;
+  return { h:h, l:Math.round(l * 100) };
+}
+function applyInkColor(hex){
+  var r = document.documentElement.style;
+  var ok = (typeof hex === 'string' && /^#[0-9a-fA-F]{6}$/.test(hex));
+  INK_COLOR = ok ? hex.toLowerCase() : '';
+  if(!ok){
+    r.removeProperty('--inkA');
+    r.removeProperty('--inkB');
+  } else {
+    r.setProperty('--inkA', INK_COLOR);
+    r.setProperty('--inkB', rgbCss(mixRgb(hexRgb(INK_COLOR), [255,255,255], .14)));
+  }
+  try{ clearStyleCache(); }catch(e){}
+}
+function loadInkColor(){
+  var v = ls('memo_ink_color');
+  applyInkColor((v && /^#[0-9a-fA-F]{6}$/.test(v)) ? v : '');
+  return INK_COLOR;
+}
+function saveInkColor(hex){
+  applyInkColor(hex);
+  if(INK_COLOR) lset('memo_ink_color', INK_COLOR);
+  else ldel('memo_ink_color');
+}
+function inkPicker(){
+  var base = INK_COLOR || INK_FALLBACK;
+  var st = inkHsl(base);
+  if(!INK_COLOR) st.l = Math.max(22, Math.min(34, st.l));
+  var wrap = el('div','cpick');
+  var row = el('div','swrow');
+  var chips = [];
+  function mark(hex){
+    hex = (hex || '').toLowerCase();
+    for(var i=0;i<chips.length;i++) chips[i].classList.toggle('on', chips[i].getAttribute('data-c') === hex);
+  }
+  INK_SWATCH.forEach(function(hex){
+    var b = el('button','sw');
+    b.type = 'button';
+    b.setAttribute('data-c', hex);
+    b.setAttribute('aria-label', hex);
+    b.style.background = hex;
+    if(hex === INK_COLOR) b.classList.add('on');
+    b.addEventListener('click', function(){
+      primeAudio();
+      var o = inkHsl(hex);
+      st.h = o.h; st.l = o.l;
+      syncRng();
+      mark(hex);
+      saveInkColor(hex);
+    });
+    chips.push(b);
+    row.appendChild(b);
+  });
+  wrap.appendChild(row);
+
+  var pv = el('div','inkpv');
+  var pb = el('b'); pb.textContent = '오늘의 일기'; pv.appendChild(pb);
+  var ps = el('span'); ps.textContent = '이 색으로 일기랑 메모 글씨가 바뀌어요'; pv.appendChild(ps);
+  wrap.appendChild(pv);
+
+  var hrow = el('div','mkrow');
+  hrow.style.marginTop = '11px';
+  var hlab = el('span','mklab'); hlab.textContent = '색조'; hrow.appendChild(hlab);
+  var hue = document.createElement('input');
+  hue.type = 'range'; hue.min = '0'; hue.max = '360'; hue.step = '2';
+  hue.className = 'huerng';
+  hue.value = String(st.h);
+  hrow.appendChild(hue);
+  var hval = el('span','mklab'); hval.style.minWidth = '32px'; hval.style.textAlign = 'right';
+  hrow.appendChild(hval);
+  wrap.appendChild(hrow);
+
+  var lrow = el('div','mkrow');
+  lrow.style.marginTop = '8px';
+  var llab = el('span','mklab'); llab.textContent = '밝기'; lrow.appendChild(llab);
+  var lit = document.createElement('input');
+  lit.type = 'range'; lit.min = '10'; lit.max = '90'; lit.step = '1';
+  lit.className = 'lrng';
+  lit.value = String(st.l);
+  lrow.appendChild(lit);
+  var lval = el('span','mklab'); lval.style.minWidth = '32px'; lval.style.textAlign = 'right';
+  lrow.appendChild(lval);
+  wrap.appendChild(lrow);
+
+  function inkHex(){ return hslToHex(st.h, 68, st.l); }
+  function paintRng(){
+    lit.style.background = 'linear-gradient(90deg,#000 0%,' + hslToHex(st.h,68,16) + ' 30%,' +
+      hslToHex(st.h,68,52) + ' 64%,#fff 100%)';
+    hval.textContent = st.h + '°';
+    lval.textContent = st.l;
+    mark(inkHex());
+  }
+  function syncRng(){ hue.value = String(st.h); lit.value = String(st.l); paintRng(); }
+  hue.addEventListener('input', function(){
+    st.h = parseInt(hue.value, 10) || 0;
+    paintRng();
+    applyInkColor(inkHex());
+  });
+  hue.addEventListener('change', function(){
+    st.h = parseInt(hue.value, 10) || 0;
+    paintRng();
+    saveInkColor(inkHex());
+  });
+  lit.addEventListener('input', function(){
+    st.l = parseInt(lit.value, 10) || 30;
+    paintRng();
+    applyInkColor(inkHex());
+  });
+  lit.addEventListener('change', function(){
+    st.l = parseInt(lit.value, 10) || 30;
+    paintRng();
+    saveInkColor(inkHex());
+  });
+  syncRng();
+
+  var rst = el('button','inkreset');
+  rst.type = 'button';
+  rst.textContent = '↺ 기본 글씨색';
+  rst.addEventListener('click', function(){
+    primeAudio();
+    var o = inkHsl(INK_FALLBACK);
+    st.h = o.h; st.l = 28;
+    saveInkColor('');
+    syncRng();
+    mark('');
+    toast('기본 글씨색으로 돌아왔어요');
+  });
+  wrap.appendChild(rst);
   return wrap;
 }
 
@@ -2810,11 +2973,16 @@ var cropStage = document.getElementById('cropStage');
 var cropBox = document.getElementById('cropBox');
 var cropState = null;
 var CROP_MIN = 44;
-function openCrop(idx){
-  if(!cur || !cur.photos.length || !cropMask) return;
+var cropTitleEl = document.getElementById('cropTitle');
+/* 자를 원본(src)과, 다 자른 뒤 할 일(done)을 받는 공통 크롭 */
+function openCropSrc(src, opt){
+  if(!src || !cropMask) return;
+  opt = opt || {};
   primeAudio();
-  if(typeof idx === 'number') photoIdx = clamp(idx, 0, cur.photos.length - 1);
-  cropState = { idx: photoIdx, scale: 1, dispW: 0, dispH: 0, box: null, drag: null };
+  cropState = { idx:(typeof opt.idx === 'number' ? opt.idx : null),
+                target: opt.target || 'photo', done: opt.done || null,
+                scale: 1, dispW: 0, dispH: 0, box: null, drag: null };
+  if(cropTitleEl) cropTitleEl.textContent = opt.title || '✂️ 사진 자르기';
   cropMask.classList.add('on');
   cropImg.onload = function(){
     try{
@@ -2822,8 +2990,28 @@ function openCrop(idx){
       resetCropBox();
     }catch(e){}
   };
-  cropImg.src = cur.photos[photoIdx];
+  cropImg.src = src;
   setTimeout(function(){ try{ if(cropImg.complete) { layoutCrop(); resetCropBox(); } }catch(e){} }, 30);
+}
+function openCrop(idx){
+  if(!cur || !cur.photos.length || !cropMask) return;
+  if(typeof idx === 'number') photoIdx = clamp(idx, 0, cur.photos.length - 1);
+  openCropSrc(cur.photos[photoIdx], { idx: photoIdx, target: 'photo' });
+}
+/* 내 사진 속지 — 고른 사진을 크롭해서 속지로 저장한다(취소하면 적용 안 함) */
+function openCropBg(src){
+  if(!cur || !src) return;
+  openCropSrc(src, {
+    target: 'bg',
+    title: '✂️ 속지 자르기',
+    done: function(url){
+      if(!cur) return;
+      if(setPhotoPaper(url)){
+        closeSheet();
+        toast('내 사진 속지로 바꿨어요 🖼️');
+      }
+    }
+  });
 }
 function closeCrop(){
   if(!cropMask) return;
@@ -2899,11 +3087,11 @@ if(cropStage){
   });
 }
 function applyCrop(){
-  if(!cropState || !cropState.box || !cur) return;
+  if(!cropState || !cropState.box) return;
   var S = cropState, b = S.box, sc = S.scale || 1;
   var sx = b.x * sc, sy = b.y * sc, sw = b.w * sc, sh = b.h * sc;
   if(sw < 8 || sh < 8){ toast('자를 영역이 너무 작아요'); return; }
-  var out = Math.min(1, 900 / sw);
+  var out = Math.min(1, (S.target === 'bg' ? 960 : 900) / sw);
   var c = document.createElement('canvas');
   c.width = Math.max(1, Math.round(sw * out));
   c.height = Math.max(1, Math.round(sh * out));
@@ -2915,6 +3103,13 @@ function applyCrop(){
   var url = null;
   try{ url = c.toDataURL('image/jpeg', 0.82); }catch(e){ url = null; }
   if(!url){ toast('이 사진은 자를 수 없어요 🥲'); return; }
+  if(S.target === 'bg'){
+    var onDone = S.done;
+    closeCrop();
+    if(onDone) onDone(url);
+    return;
+  }
+  if(!cur || S.idx === null){ closeCrop(); return; }
   var before = cur.photos[S.idx];
   cur.photos[S.idx] = url;
   cur.updated = Date.now();
@@ -3026,24 +3221,11 @@ function finishFiles(){
   layoutDock();
   if(filesAdded > 0){
     var last = cur.photos.length - 1;
-    var one = (filesAdded === 1);
     flashSaved();
     primeAudio();
+    /* 사진은 바로 들어간다 — 자르고 싶을 땐 사진을 탭해 ✂️ 사진 자르기 */
     openPhotoCtl(last);
-    if(one){
-      /* 한 장만 올렸을 땀엔 바로 자를지 물어본다 — 그대로 넣기도 한 번에 */
-      askConfirm({
-        title: '사진을 자를까요?',
-        sub: '원하는 부분만 남기고 싶으면 ✂️ 자르기를 눌러 주세요',
-        no: '그대로 넣기',
-        yes: '✂️ 자르기',
-        onYes: function(){ openCrop(last); },
-        onNo: function(){ openPhotoCtl(last); }
-      });
-    } else {
-      openPhotoCtl(last);
-      toast('사진 ' + cur.photos.length + '장을 붙였어요 📷 톡 누르면 자르거나 위치를 바꿀 수 있어요');
-    }
+    toast('사진을 붙였어요 📷 톡 누르면 자르거나 위치를 바꿀 수 있어요');
   }
   filesAdded = 0;
 }
@@ -3079,7 +3261,8 @@ function resizeToDataUrl(file, cb){
   }catch(e){ cb(null); }
 }
 /* 여러 조각 사진 */
-function resizeBg(file, cb){
+/* 크롭 원본용 — 큰 사진을 화면에 올릴 수 있게 긴 변 1600px까지만 줄인다 */
+function resizeForCrop(file, cb){
   try{
     var fr = new FileReader();
     fr.onload = function(){
@@ -3089,7 +3272,7 @@ function resizeBg(file, cb){
           var w0 = img.naturalWidth || img.width;
           var h0 = img.naturalHeight || img.height;
           if(!w0 || !h0){ cb(null); return; }
-          var sc = Math.min(1, 640 / w0, 1024 / h0);
+          var sc = Math.min(1, 1600 / w0, 1600 / h0);
           var w = Math.max(1, Math.round(w0 * sc));
           var h = Math.max(1, Math.round(h0 * sc));
           var c = document.createElement('canvas');
@@ -3098,7 +3281,7 @@ function resizeBg(file, cb){
           ctx.fillStyle = '#ffffff'; ctx.fillRect(0,0,w,h);
           ctx.drawImage(img, 0, 0, w, h);
           var url = null;
-          try{ url = c.toDataURL('image/jpeg', 0.76); }catch(e){ url = null; }
+          try{ url = c.toDataURL('image/jpeg', 0.9); }catch(e){ url = null; }
           cb(url);
         }catch(e){ cb(null); }
       };
@@ -3182,13 +3365,10 @@ bgFileIn.addEventListener('change', function(){
   bgFileIn.value = '';
   if(!f || !cur) return;
   toast('사진 속지 준비 중…');
-  resizeBg(f, function(url){
+  resizeForCrop(f, function(url){
     if(!url){ toast('이 사진은 열 수 없어요 🥲'); return; }
     if(!cur) return;
-    if(setPhotoPaper(url)){
-      closeSheet();
-      toast('내 사진 속지로 바꿨어요 🖼️');
-    }
+    openCropBg(url);
   });
 });
 
@@ -3733,6 +3913,7 @@ function openSheet(kind){
     sheet.classList.add('tall');
     sheetTitle.textContent = '⚙️ 설정';
     renderSection('theme');
+    renderSection('ink');
     renderSection('kb');
     renderSection('font');
     renderSection('paper');
@@ -3759,7 +3940,7 @@ function addAccordion(label, open){
 function renderSection(kind){
   if(CUR_SHEET === 'settings'){
     var labels = {
-      theme:'🎨 어플 테마 색', kb:'⌨️ 키패드 색', font:'🔤 글꼴',
+      theme:'🎨 어플 테마 색', ink:'🖍️ 글씨 색', kb:'⌨️ 키패드 색', font:'🔤 글꼴',
       paper:'🗒 속지', sound:'🔊 키패드 소리'
     };
     if(labels[kind]){
@@ -4063,6 +4244,12 @@ function buildSection(kind){
     var pnote = el('div','cstnote'); pnote.style.marginTop = '9px';
     pnote.textContent = '사진 위에 은은한 크림색을 한 겹 얹어 글씨가 잘 보이게 해 둬요.';
     sheetBody.appendChild(pnote);
+  } else if(kind === 'ink'){
+    if(CUR_SHEET !== 'settings') sheetTitle.textContent = '🖍️ 글씨 색';
+    sheetBody.appendChild(inkPicker());
+    var inote = el('div','cstnote'); inote.style.marginTop = '9px';
+    inote.textContent = '일기·메모 글씨 색이에요. 슬라이더를 끌면 바로 바뀌고, 다음에 열어도 그대로예요.';
+    sheetBody.appendChild(inote);
   } else if(kind === 'theme'){
     if(CUR_SHEET !== 'settings') sheetTitle.textContent = '🎨 앱 테마';
     var g4 = el('div','tgrid');
@@ -4257,6 +4444,7 @@ function layoutDock(){
 (function boot(){
   loadAppTheme();
   applyAppTheme();
+  loadInkColor();
   applyKbColor(loadKbColor());
   applyFont(loadFont());
   loadCustom();
