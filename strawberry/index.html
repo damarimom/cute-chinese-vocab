@@ -799,9 +799,9 @@ function buildMode(id){
   makePool(m.eq, 3); loadBuf(m.eq);
 }
 /* Take an element that is already idle, so a run of quick taps never waits on a
-   seek. currentTime is only rewound on a clip that has a position to rewind;
-   touching it on a fresh element is what cost a few milliseconds per tap. */
-function playFile(file){
+   seek. currentTime is only rewound on a clip that is actually rolling;
+   a paused clip is already at 0, and touching it is pure cost per tap. */
+function playFileNow(file){
   if(playBuf(file)) return;   /* Web Audio 먼저: seek도, 제스처 게이트도 없다 */
   var p = pools[file];
   if(!p) return;
@@ -811,11 +811,27 @@ function playFile(file){
     if(e.paused || e.ended){ a = e; p.i = (p.i + k + 1) % n; break; }
   }
   if(!a){ a = els[p.i]; p.i = (p.i + 1) % n; }
-  try{ if(a.currentTime > 0.008) a.currentTime = 0; }catch(err){}
+  if(!a.paused && !a.ended){ try{ if(a.currentTime > 0.008) a.currentTime = 0; }catch(err){} }
   try{
     var pr = a.play();
     if(pr && pr.catch) pr.catch(function(){});
   }catch(err){}
+}
+/* AudioContext 가 없는 환경(피클 앱 WKWebView)에서 <audio>.play() 는 메인 스레드를
+   80~150ms 붙잡는다. 그래서 화면 숫자와 눌림 효과를 먼저 다 그리고, 소리는 다음 틱으로
+   미룬다. 45ms 안의 연타는 소리 하나로 합쳐 터치가 절대 밀리지 않게 한다. */
+var poolTimer = 0, lastPoolAt = 0, POOL_GAP = 45;
+function playFile(file){
+  if(SND_AC && actx && actx.state === 'running' && bufCache[file]){ playFileNow(file); return; }
+  if(poolTimer) return;                      /* 이미 예약된 소리가 있으면 쌓지 않는다 */
+  var now = Date.now();
+  if(now - lastPoolAt < POOL_GAP) return;    /* 45ms 안 초고속 연타는 소리 하나로 */
+  lastPoolAt = now;
+  poolTimer = setTimeout(function(){
+    poolTimer = 0;
+    lastPoolAt = Date.now();
+    playFileNow(file);
+  }, 0);
 }
 var tapTurn = 0;
 function playSound(kind){
@@ -1413,14 +1429,16 @@ pad.addEventListener('pointerdown', function(ev){
   if(ev.pointerType === 'mouse' && ev.button > 0) return;
   ev.preventDefault();
   var box = rectOf(btn);   // measured before the cap moves
-  primeAudio();
+  /* 손끝이 닿으면 화면이 먼저 답한다: 눌린 모양 → 숫자 → 반짝임 순서로 그리고,
+     소리는 그 뒤(다음 틱)에 낸다. */
   btn.classList.add('down');
   var k = btn.getAttribute('data-k');
+  applyKey(k);
+  spark(btn, box);
+  primeAudio();            /* 제스처 안에서 출력을 열어 두고 */
   if(k === '=') playSound('eq');
   else if(isOp(k)) playSound('op');
   else playSound('tap');
-  spark(btn, box);
-  applyKey(k);
   if(navigator.vibrate) { try{ navigator.vibrate(8); }catch(e){} }
 });
 ['pointerup','pointercancel','pointerleave'].forEach(function(t){

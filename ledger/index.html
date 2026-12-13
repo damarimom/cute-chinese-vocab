@@ -1066,14 +1066,36 @@ var sfx = (function(){
     for (var t=0;t<m.tap.length;t++){ makePool(m.tap[t], 3); loadBuf(m.tap[t]); }
     makePool(m.op, 2); loadBuf(m.op);
   }
-  function play(file){
+  /* 풀에서 놀고 있는 요소를 고른다 — 연타가 seek 에 걸리지 않는다.
+     멈춰 있는 클립은 이미 0초라 currentTime 을 넣을 필요가 없다(그 한 줄이 탭마다 든다). */
+  function playNow(file){
     if (playBuf(file)) return;
     var p = pools[file];
     if (!p) return;
-    var a = p.els[p.i];
-    p.i = (p.i + 1) % p.els.length;
-    try { a.currentTime = 0; } catch(e){}
+    var els = p.els, n = els.length, a = null, k;
+    for (k=0;k<n;k++){
+      var e = els[(p.i + k) % n];
+      if (e.paused || e.ended){ a = e; p.i = (p.i + k + 1) % n; break; }
+    }
+    if (!a){ a = els[p.i]; p.i = (p.i + 1) % n; }
+    if (!a.paused && !a.ended){ try { if (a.currentTime > 0.008) a.currentTime = 0; } catch(e){} }
     try { var pr = a.play(); if (pr && pr.catch) pr.catch(function(){}); } catch(e){}
+  }
+  /* AudioContext 가 없는 환경(피클 앱 WKWebView)의 <audio> 폴백은 메인 스레드를
+     80~150ms 막는다. 숫자가 화면에 찍힌 다음 틱으로 미루고, 45ms 안의 연타는
+     소리 하나로 합쳐 터치가 밀리지 않게 한다. */
+  var poolTimer = 0, lastPoolAt = 0, POOL_GAP = 45;
+  function play(file){
+    if (SND_AC && ctx && ctx.state === 'running' && bufs[file]){ playNow(file); return; }
+    if (poolTimer) return;                      /* 이미 예약된 소리가 있으면 쌓지 않는다 */
+    var now = Date.now();
+    if (now - lastPoolAt < POOL_GAP) return;    /* 45ms 안 초고속 연타는 소리 하나로 */
+    lastPoolAt = now;
+    poolTimer = setTimeout(function(){
+      poolTimer = 0;
+      lastPoolAt = Date.now();
+      playNow(file);
+    }, 0);
   }
   /* 숫자 키: 네 클립을 번갈아, 추가 금액 키: 세트별 op 클립 */
   function tap(){
@@ -2119,9 +2141,10 @@ function bindPad(root, el){
     var handled = false, tId = 0;
     function fire(){
       var k = b.getAttribute('data-key');
+      /* 숫자가 먼저 화면에 찍히고(눌림 효과는 pointerdown 에서 이미), 소리는 다음 틱에 */
+      padPress(el, k);
       sfx.prime();
       if (k && k.charAt(0) === '+') sfx.op(); else sfx.tap();
-      padPress(el, k);
     }
     /* 손끝이 닿는 순간 소리가 나도록 pointerdown에서 바로 처리하고,
        뒤따라오는 click은 한 번만 삼킨다 (키보드 Enter·접근성 클릭은 그대로 통한다) */
