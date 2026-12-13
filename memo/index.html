@@ -2333,7 +2333,7 @@ function saveNow(){
 }
 function queueSave(){
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(saveNow, 450);
+  saveTimer = setTimeout(saveNow, 600);
 }
 function closeEditor(){
   clearTimeout(saveTimer);
@@ -2939,7 +2939,9 @@ function hitBox(){
   document.body.appendChild(hitMirror);
   return hitMirror;
 }
-/* 누른 자리와 가장 가까운 글자 위치 = 커서 자리 */
+/* 누른 자리와 가장 가까운 글자 위치 = 커서 자리
+   글자 수만큼 getBoundingClientRect를 돌리면 긴 일기에서 수백 번 레이아웃이 나므로,
+   세로 위치를 이진 탐색으로 좁힌 뒤 그 줄 근처만 훑는다. */
 function caretAtPoint(f, cx, cy){
   if(!f) return -1;
   try{
@@ -2948,21 +2950,40 @@ function caretAtPoint(f, cx, cy){
     if(cx < r.left - 10 || cx > r.right + 10 || cy < r.top - 10 || cy > r.bottom + 16) return -1;
     var txt = f.value || '';
     if(!txt) return 0;
-    var cs = getComputedStyle(f);
+    var cs = fieldStyle(f) || null;
     var m = hitBox(), st = m.style;
     st.width = (f.clientWidth || r.width) + 'px';
-    st.fontFamily = cs.fontFamily; st.fontSize = cs.fontSize; st.fontWeight = cs.fontWeight;
-    st.lineHeight = cs.lineHeight; st.letterSpacing = cs.letterSpacing;
-    st.padding = cs.padding; st.boxSizing = 'border-box';
+    if(cs){
+      st.fontFamily = cs.fontFamily; st.fontSize = cs.fontSize; st.fontWeight = cs.fontWeight;
+      st.lineHeight = cs.lineHeight; st.letterSpacing = cs.letterSpacing;
+      st.padding = cs.padding; st.boxSizing = 'border-box';
+    }
     m.textContent = txt;
     var node = m.firstChild;
     if(!node) return 0;
     var rg = document.createRange();
+    var n = txt.length;
+    function rectAt(i){
+      try{
+        rg.setStart(node, i); rg.setEnd(node, Math.min(i + 1, n));
+        var rc = rg.getBoundingClientRect();
+        return (rc && (rc.width || rc.height)) ? rc : null;
+      }catch(e){ return null; }
+    }
+    /* 인덱스가 커질수록 아래로 내려가므로 cy가 처음 나오는 자리를 찾는다 */
+    var lo = 0, hi = n - 1;
+    while(lo <= hi){
+      var mid = (lo + hi) >> 1;
+      var rc0 = rectAt(mid);
+      if(!rc0){ lo = mid + 1; continue; }
+      if(rc0.top + rc0.height / 2 < cy) lo = mid + 1;
+      else hi = mid - 1;
+    }
+    var from = Math.max(0, lo - 48), to = Math.min(n - 1, lo + 48);
     var best = -1, bestScore = 1e9, bestRect = null;
-    for(var i=0;i<txt.length;i++){
-      rg.setStart(node, i); rg.setEnd(node, Math.min(i+1, txt.length));
-      var rc = rg.getBoundingClientRect();
-      if(!rc || (!rc.width && !rc.height)) continue;
+    for(var i=from;i<=to;i++){
+      var rc = rectAt(i);
+      if(!rc) continue;
       var dy = Math.abs(rc.top + rc.height/2 - cy);
       var dx = (cx < rc.left) ? (rc.left - cx) : (cx > rc.right ? cx - rc.right : 0);
       var score = dy * 5 + dx;
@@ -2994,9 +3015,10 @@ function memoAreaTouch(e){
   if(kbMode !== 'custom' || kbShown || !cur) return;
   var t = e.target;
   if(!t || !t.closest) return;
-  if(t.closest('.stk') || t.closest('.stkbar') || t.closest('.dframe') ||
+  if(t.closest('.stk') || t.closest('.stkbar') || t.closest('.stkgrip') || t.closest('.dframe') ||
      t.closest('.polaroid') || t.closest('#photoCtl') || t.closest('button') ||
-     t.closest('.kind-pill') || t.closest('.date-pill') || t.closest('.mood-row')) return;
+     t.closest('.datebtn') || t.closest('.date-pill') || t.closest('.kind-pill') ||
+     t.closest('.mood') || t.closest('.mood-row') || t.closest('.kchip')) return;
   var f = (t === titleIn) ? titleIn : bodyIn;
   var cx = e.clientX, cy = e.clientY;
   wakeKeyboard(f, {at: f.value.length});
@@ -4039,6 +4061,7 @@ function endDrag(e){
 }
 stkLayer.addEventListener('pointerup', endDrag);
 stkLayer.addEventListener('pointercancel', function(){
+  if(pinchInfo || gripInfo) return;
   if(!dragInfo) return;
   dragInfo.node.classList.remove('drag');
   dragInfo = null;
@@ -4296,7 +4319,8 @@ function openSheet(kind){
     renderSection('sound');
     renderSection('backup');
   } else {
-    renderSection(kind);
+    try{ renderSection(kind); }
+    catch(e){ toast('이 화면을 여는 중 문제가 생겼어요 🥲'); }
   }
 }
 function addAccordion(label, open){
@@ -4437,7 +4461,7 @@ function buildSection(kind){
     sheetBody.appendChild(g2);
     var tip = el('div','sectlabel');
     tip.style.marginTop = '14px'; tip.style.letterSpacing = '.2px';
-    tip.textContent = '붙인 스티커를 톡 누르면 ＋ － ↻ ✕ 로 다듬을 수 있어요';
+    tip.textContent = '두 손가락으로 벌리면 커지고 돌리면 회전해요 · 톡 누르면 ⤢ 모서리 손잡이를 끌어서 조절 · ＋ － ↻ ✕ 도 돼요';
     sheetBody.appendChild(tip);
     setTimeout(function(){ try{ paperEl.scrollIntoView({block:'start', behavior:'smooth'}); }catch(e){} }, 240);
   } else if(kind === 'maker'){
@@ -5075,7 +5099,9 @@ var dockH = 0;
 function layoutDock(){
   var h = 0;
   try{ h = dock.getBoundingClientRect().height; }catch(e){ h = 0; }
-  dockH = Math.round(h);
+  h = Math.round(h);
+  if(h === dockH) return;
+  dockH = h;
   document.documentElement.style.setProperty('--dockh', dockH + 'px');
 }
 
