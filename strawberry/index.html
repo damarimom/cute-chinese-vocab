@@ -526,7 +526,7 @@ var SOUND_MODES = {
 };
 var SOUND_ORDER = ['latte','jellyberry','seasalt','pinksalt','honey','cream','jelly','icejelly','sponge','pudding','bubble','mute'];
 
-var state = { base:'#ff9ec4', sound:'latte', rate:198 };
+var state = { base:'#ff9ec4', sound:'latte', rate:198, liveRate:0 };
 
 /* ================= 글꼴 ================= */
 /* 계산기 전체(--font-read/-title/-mono)를 고른 글꼴 하나로 바꾼다.
@@ -573,8 +573,8 @@ function load(){
     if(b && /^#[0-9a-fA-F]{6}$/.test(b)) state.base = b;
     var s = localStorage.getItem('strawberry.sound');
     if(s && SOUND_MODES[s]) state.sound = s;
-    var r = parseInt(localStorage.getItem('strawberry.rate'),10);
-    if(r===195||r===198||r===200) state.rate = r;
+    var r = parseFloat(localStorage.getItem('strawberry.rate'));
+    if(!isNaN(r) && r > 50 && r < 500) state.rate = r;
     var ft = localStorage.getItem(FONT_KEY);
     if(ft && fontByKey(ft)) state.font = ft;
   }catch(e){}
@@ -1498,15 +1498,34 @@ rateBtn.addEventListener('pointerdown', function(ev){
   ev.preventDefault();
   primeAudio();
   rateBtn.classList.add('down');
-  var order = [195,198,200];
+  var order = state.liveRate ? [state.liveRate, 195, 198, 200] : [195, 198, 200];
   var i = order.indexOf(state.rate);
   state.rate = order[(i+1) % order.length];
-  rateTxt.textContent = String(state.rate);
+  rateTxt.textContent = (state.rate === state.liveRate ? '실시간 ' : '') + String(state.rate);
   save('rate', String(state.rate));
   playSound('tap');
   spark(rateBtn);
   if(convOn) showConv();
 });
+function fetchLiveRate(){
+  fetch('https://open.er-api.com/v6/latest/CNY')
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      var krw = d && d.rates && d.rates.KRW;
+      if(typeof krw === 'number' && krw > 50 && krw < 500){
+        state.liveRate = Math.round(krw * 10) / 10;
+        var saved = localStorage.getItem('strawberry.rate');
+        if(!saved || (saved !== '195' && saved !== '198' && saved !== '200')){
+          state.rate = state.liveRate;
+          rateTxt.textContent = '실시간 ' + String(state.rate);
+          save('rate', String(state.rate));
+          if(convOn) showConv();
+        }
+      }
+    })
+    .catch(function(){});
+}
+fetchLiveRate();
 ['pointerup','pointercancel','pointerleave'].forEach(function(t){
   rateBtn.addEventListener(t, function(){ rateBtn.classList.remove('down'); });
 });
