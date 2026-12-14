@@ -396,7 +396,7 @@ body[data-mode="read"][data-view="edit"] .dock{display:none}
 /* ================= dock: tools + keyboard ================= */
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:20;display:none}
 body[data-view="edit"] .dock{display:block}
-.dockin{max-width:470px;margin:0 auto;padding:0 2px 3px}
+.dockin{max-width:470px;margin:0 auto;padding:0 4px 4px}
 /* 키보드가 숨었을 때는 툴바가 홈 인디케이터 위에 오도록 */
 body[data-kb="native"] .dockin,body[data-kb="off"] .dockin{padding-bottom:calc(env(safe-area-inset-bottom) + 5px)}
 
@@ -419,7 +419,7 @@ body[data-kb="native"] .dockin,body[data-kb="off"] .dockin{padding-bottom:calc(e
 .kb{
   position:relative;border-radius:20px 20px 16px 16px;
   /* 아이폰 기본 키보드의 지구·마이크 줄만큼 아래를 비워 키 줄 높이를 맞춘다 (아이콘 없이 여백만) */
-  padding:5px 3px calc(env(safe-area-inset-bottom, 0px) + 42px);
+  padding:5px 4px calc(env(safe-area-inset-bottom, 0px) + 43px);
   background:linear-gradient(178deg, var(--kb1) 0%, var(--kb2) 48%, var(--kb3) 100%);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.96), 0 0 0 1px rgba(255,255,255,.75),
              0 -12px 28px -20px var(--sh);
@@ -445,14 +445,14 @@ body[data-kb="native"] .kb,body[data-kb="off"] .kb{display:none}
 .kchip:active{transform:scale(.94)}
 .kchip-ic{width:24px;padding:0;font-size:12px}
 
-.krows{display:flex;flex-direction:column;gap:6px;min-width:0}
-.krow{display:flex;gap:3px;min-width:0}
-.ksp{flex:.35 1 0;min-width:0}
+.krows{display:flex;flex-direction:column;gap:6.5px;min-width:0}
+.krow{display:flex;gap:4px;min-width:0}
+.ksp{flex:.42 1 0;min-width:0}
 
 .key{
-  position:relative;flex:1 1 0;min-width:0;height:56px;border-radius:10px;
+  position:relative;flex:1 1 0;min-width:0;height:55px;border-radius:11px;
   display:flex;align-items:center;justify-content:center;
-  font-family:var(--font-display);font-size:20.5px;line-height:1;color:var(--keyInk);
+  font-family:var(--font-display);font-size:20px;line-height:1;color:var(--keyInk);
   background:linear-gradient(180deg, var(--keyA) 0%, var(--keyB) 46%, var(--keyC) 100%);
   box-shadow:
      inset 0 1px 0 rgba(255,255,255,1),
@@ -887,9 +887,9 @@ body[data-mode="read"] .stampmark.show{display:block}
 
 /* ---------------- wide ---------------- */
 @media (max-height:720px){
-  .key{height:50px;font-size:19px}
+  .key{height:49px;font-size:19px}
   .bar button{height:44px}
-  .kb{padding:5px 3px calc(env(safe-area-inset-bottom, 0px) + 34px)}
+  .kb{padding:5px 4px calc(env(safe-area-inset-bottom, 0px) + 35px)}
   .kbtop{padding-bottom:4px}
 }
 @media (min-width:700px){
