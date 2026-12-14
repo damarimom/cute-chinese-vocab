@@ -1338,20 +1338,24 @@ function playPool(file){
 /* AudioContext가 없는 환경(피클 앱 WKWebView)의 <audio> 폴백은 글자 렌더가 끝난 다음 틱으로 미루고,
    45ms 안의 초고속 연타는 겹쳐 울리지 않게 가볍게 건너뛴다.
    (WKWebView에서 <audio>.play()는 메인 스레드를 80~150ms 막는다) */
-var poolTimer = 0, lastPoolAt = 0, POOL_GAP = 45;
+var poolTimer = 0, lastPoolAt = 0, POOL_GAP = 95;
 function playFile(file){
   /* 준비된 오디오 버퍼가 있으면 Web Audio로 (사파리·깃허브는 0.05ms) */
   if(playBuffer(file)) return;
-  decodeClip(file);
+  if(actx) decodeClip(file);
   if(poolTimer) return;                      /* 이미 예약된 소리가 있으면 쌓지 않는다 */
   var now = Date.now();
-  if(now - lastPoolAt < POOL_GAP) return;    /* 45ms 안 초고속 연타는 소리 하나로 */
+  if(now - lastPoolAt < POOL_GAP) return;    /* 초고속 연타 시 WKWebView 메인스레드 점유 방지 */
   lastPoolAt = now;
-  poolTimer = setTimeout(function(){
-    poolTimer = 0;
-    lastPoolAt = Date.now();
-    playPool(file);
-  }, 0);
+  poolTimer = 1;
+  /* 글자가 먼저 화면에 그려진 뒤(<audio>.play()가 프레임 페인트를 막지 않도록) 재생 */
+  requestAnimationFrame(function(){
+    setTimeout(function(){
+      poolTimer = 0;
+      lastPoolAt = Date.now();
+      playPool(file);
+    }, 0);
+  });
 }
 var tapTurn = 0;
 function playSound(kind){
@@ -2893,11 +2897,22 @@ function kbFieldNow(){
   return KB.field || bodyIn;
 }
 function kbReset(){ KB.tokens = []; KB.start = -1; KB.text = ''; }
+var selSyncTimer = 0;
 function setCaret(f, pos, now){
   pos = Math.max(0, Math.min(pos, f.value.length));
   KB.caret = pos; KB.selA = pos; KB.selB = pos;
-  KB.sup = Date.now() + 220;          // 내가 옮긴 동안의 selectionchange 무시
-  try{ f.setSelectionRange(pos, pos); }catch(e){}
+  KB.sup = Date.now() + 260;          // 내가 옮긴 동안의 selectionchange 무시
+  clearTimeout(selSyncTimer);
+  if(now || kbMode !== 'custom'){
+    try{ f.setSelectionRange(pos, pos); }catch(e){}
+  }else{
+    selSyncTimer = setTimeout(function(){
+      if(KB.caret === pos){
+        KB.sup = Date.now() + 220;
+        try{ f.setSelectionRange(pos, pos); }catch(e){}
+      }
+    }, 180);
+  }
   if(now) drawCaretNow(); else queueCaret();
 }
 function readDomSel(f){
