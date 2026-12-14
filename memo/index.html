@@ -2898,22 +2898,11 @@ function kbFieldNow(){
   return KB.field || bodyIn;
 }
 function kbReset(){ KB.tokens = []; KB.start = -1; KB.text = ''; }
-var selSyncTimer = 0;
 function setCaret(f, pos, now){
   pos = Math.max(0, Math.min(pos, f.value.length));
   KB.caret = pos; KB.selA = pos; KB.selB = pos;
-  KB.sup = Date.now() + 260;          // 내가 옮긴 동안의 selectionchange 무시
-  clearTimeout(selSyncTimer);
-  if(now || kbMode !== 'custom'){
-    try{ f.setSelectionRange(pos, pos); }catch(e){}
-  }else{
-    selSyncTimer = setTimeout(function(){
-      if(KB.caret === pos){
-        KB.sup = Date.now() + 220;
-        try{ f.setSelectionRange(pos, pos); }catch(e){}
-      }
-    }, 180);
-  }
+  KB.sup = Date.now() + 220;          // 내가 옮긴 동안의 selectionchange 무시
+  try{ f.setSelectionRange(pos, pos); }catch(e){}
   if(now) drawCaretNow(); else queueCaret();
 }
 function readDomSel(f){
