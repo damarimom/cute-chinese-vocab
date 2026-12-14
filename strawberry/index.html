@@ -666,7 +666,7 @@ var pools = {};
 var audioBox = document.getElementById('audioBox');
 var SND_DIR = 'sounds/';
 /* 사파리·홈화면 PWA가 예전 클립을 캐시로 쓰지 않도록 버전 쿼리 */
-var SND_V = '?v=4';
+var SND_V = '?v=5';
 var SND_AC = window.AudioContext || window.webkitAudioContext;
 var actx = null, bufCache = {}, bufQueued = {}, bufRaw = {}, unlocked = false, bufWarm = {};
 function makeCtx(){ try{ return new SND_AC(); }catch(e){ return null; } }
