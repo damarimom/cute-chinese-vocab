@@ -1244,6 +1244,11 @@ function reviveAudio(){
       /* resume이 거부된 그때만 새로 만든다 */
       try{ if(actx === ctx && ctx.state !== 'running'){ resetCtx(); unlockCtx(); if(actx) decodeMode(app.sound); } }catch(e){}
     });
+  } else {
+    /* 예전 사파리는 resume()의 약속을 돌려주지 않는다 — 잠깐 뒤 한 번만 확인 */
+    setTimeout(function(){
+      try{ if(actx === ctx && ctx.state === 'running'){ unlockCtx(); decodeMode(app.sound); } }catch(e){}
+    }, 80);
   }
 }
 function decodeClip(file){
