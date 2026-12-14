@@ -1227,23 +1227,24 @@ function unlockCtx(){
     s.start(0);
   }catch(e){}
 }
+/* 'running'·'suspended'·'interrupted'는 모두 살아 있는 컨텍스트다 → resume()만 한다.
+   정말 'closed'이거나 resume()이 실패했을 때만 새 컨텍스트를 만들고 다시 디코딩한다. */
 function reviveAudio(){
   var ctx = getCtx();
   if(!ctx) return;
   if(ctx.state === 'running') return;
-  if(ctx.state === 'interrupted'){ resetCtx(); unlockCtx(); if(actx) decodeMode(app.sound); return; }
-  try{
-    var p = ctx.resume();
-    if(p && p.catch) p.catch(function(){ resetCtx(); unlockCtx(); if(actx) decodeMode(app.sound); });
-    unlockCtx();
-  }catch(e){ resetCtx(); unlockCtx(); if(actx) decodeMode(app.sound); }
-  /* resume는 비동기 — 아직 running이 아니면 살아난 뒤 한 번 더 무음으로 깨워 둔다 */
-  setTimeout(function(){
-    try{
-      if(actx && actx.state === 'running'){ unlockCtx(); decodeMode(app.sound); }
-      else if(actx && actx.state !== 'suspended'){ reviveAudio(); }
-    }catch(e){}
-  }, 60);
+  if(ctx.state === 'closed'){ resetCtx(); unlockCtx(); if(actx) decodeMode(app.sound); return; }
+  var p = null;
+  try{ unlockCtx(); }catch(e){}
+  try{ if(ctx.resume) p = ctx.resume(); }catch(e){ p = null; }
+  if(p && p.then){
+    p.then(function(){
+      try{ if(actx === ctx && ctx.state === 'running') decodeMode(app.sound); }catch(e){}
+    }, function(){
+      /* resume이 거부된 그때만 새로 만든다 */
+      try{ if(actx === ctx && ctx.state !== 'running'){ resetCtx(); unlockCtx(); if(actx) decodeMode(app.sound); } }catch(e){}
+    });
+  }
 }
 function decodeClip(file){
   if(buffers[file] || decoding[file]) return;
@@ -1393,20 +1394,21 @@ function primeAudio(){
 ['pointerdown','touchstart','click'].forEach(function(ev){
   try{ document.addEventListener(ev, primeAudio, {passive:true}); }catch(e){ document.addEventListener(ev, primeAudio, false); }
 });
-/* 앱을 나갔다 돌아오면 오디오가 죽어 있을 수 있어 매번 되살린다 */
+/* 앱을 나갔다 돌아오면 오디오가 멈춰 있을 수 있다.
+   그래도 살아 있는 컨텍스트는 절대 부수지 않는다 — resetCtx()로 새로 만들면 buffers가 비어
+   돌아온 직후 몇 초 동안 타건이 버벅였다. (포커스 이벤트마다 재초기화하던 리스너도 제거) */
 function onBackToLife(){ audioNeedReinit = true; try{ reviveAudio(); }catch(e){} }
 document.addEventListener('visibilitychange', function(){
   if(document.visibilityState === 'visible') onBackToLife();
 });
 window.addEventListener('pageshow', onBackToLife);
-window.addEventListener('focus', onBackToLife);
 ['pointerdown','touchstart'].forEach(function(ev){
   try{
     document.addEventListener(ev, function(){
-      /* 복귀 표시가 켜져 있으면 이 터치에서 컨텍스트를 완전히 새로 만든다 */
+      /* 복귀 뒤 첫 터치 — 재생만 되살린다 (컨텍스트 재생성 없음) */
       if(audioNeedReinit){
         audioNeedReinit = false;
-        try{ resetCtx(); unlockCtx(); if(actx) decodeMode(app.sound); }catch(e){}
+        try{ reviveAudio(); }catch(e){}
       }
       try{ if(!actx || actx.state !== 'running') reviveAudio(); }catch(e){}
     }, {passive:true});
@@ -2804,15 +2806,29 @@ function kbKey(opt){
    시프트(대소문자·쌍자음)는 라벨만 갈아 끼워 터치 이벤트와 DOM이 끊기지 않게 한다 */
 var kbView = { lang:'', keys:[] };
 var kbHitRect = null, kbRectRAF = 0;
+/* 키 사각형 캐시 — 키보드를 열 때·리사이즈 때·판을 새로 그릴 때만 한 프레임에 한 번 잰다.
+   타건 중에는 이 숫자 배열만 훑으므로 레이아웃(DOM 질의)이 한 번도 나지 않는다. */
+var kbBoxes = [];                 // [{ el, l, r, t, b, cx, cy }] — 키 36개
+var kbRising = false;             // 키보드가 올라오는 애니메이션 중 (좌표가 아직 움직인다)
+function measureKbNow(){
+  kbRectRAF = 0;
+  try{
+    var r = kbRows.getBoundingClientRect();
+    kbHitRect = { top:r.top, bottom:r.bottom, left:r.left, right:r.right };
+    var els = kbRows.querySelectorAll('.key');
+    var out = [], br, i;
+    for(i=0;i<els.length;i++){
+      br = els[i].getBoundingClientRect();
+      if(br.width <= 0 || br.height <= 0) continue;   // 숨은 판(display:none)은 담지 않는다
+      out.push({ el:els[i], l:br.left, r:br.right, t:br.top, b:br.bottom,
+                 cx:(br.left + br.right) / 2, cy:(br.top + br.bottom) / 2 });
+    }
+    kbBoxes = out;
+  }catch(e){ kbHitRect = null; kbBoxes = []; }
+}
 function measureKb(){
   if(kbRectRAF) return;
-  kbRectRAF = requestAnimationFrame(function(){
-    kbRectRAF = 0;
-    try{
-      var r = kbRows.getBoundingClientRect();
-      kbHitRect = { top:r.top, bottom:r.bottom, left:r.left, right:r.right };
-    }catch(e){ kbHitRect = null; }
-  });
+  kbRectRAF = requestAnimationFrame(measureKbNow);
 }
 function buildKb(){
   var lang = kbSym ? 'sym' : kbLang;
@@ -3014,13 +3030,26 @@ function focusField(f){
   queueCaret();                 // 포커스로 스크롤된 뒤 한 번 더 맞춘다
 }
 /* ---- 깜빡이는 커서 막대기 (readOnly textarea에는 시스템 캐럿이 없다) ---- */
-var caretRAF = 0;
+var caretRAF = 0, caretSettle = 0, caretDrawnAt = 0;
+var CARET_BURST = 90;            /* 이 안에 또 타건이 오면 커서 다시 그리기를 손 멈출 때까지 미룬다 */
 var lastCaretField = null, lastCaretWidth = -1;
 var caretStyleDirty = true;      /* 열기·회전·창 크기 변경 때만 미러 폭·글꼴을 다시 잰다 */
 var mirPrefix = '', mirNode = null, mirMark = null, caretSolidTimer = null;
+/* 메모지에 대한 입력창의 위치 — 열기·회전·크기 변경 때만 재고 타건 중에는 캐시만 쓴다 */
+var caretBase = { dx:0, dy:0, ok:false };
+function measureCaretBase(){
+  try{
+    var f = kbFieldNow();
+    if(!f){ caretBase.ok = false; return; }
+    var fr = f.getBoundingClientRect(), pr = paperEl.getBoundingClientRect();
+    caretBase.dx = fr.left - pr.left;
+    caretBase.dy = fr.top - pr.top;
+    caretBase.ok = (fr.width > 0);
+  }catch(e){ caretBase.ok = false; }
+}
 /* 글꼴·줄높이 등은 에디터를 열 때 한 번만 읽어 둔다 (타건마다 getComputedStyle 금지) */
 var csCache = { title:null, body:null };
-function clearStyleCache(){ csCache.title = null; csCache.body = null; caretStyleDirty = true; }
+function clearStyleCache(){ csCache.title = null; csCache.body = null; caretStyleDirty = true; caretBase.ok = false; }
 function fieldStyle(f){
   var k = (f === titleIn) ? 'title' : 'body';
   if(csCache[k]) return csCache[k];
@@ -3033,12 +3062,22 @@ function fieldStyle(f){
   return csCache[k];
 }
 function queueCaret(){
-  if(caretRAF) return;
+  if(caretRAF || caretSettle) return;
+  /* 연속 타건 중엔 프레임마다 미러를 다시 재지 않는다 — 손이 잠깐 멈추면 한 번만 */
+  if(Date.now() - caretDrawnAt < CARET_BURST){
+    caretSettle = setTimeout(function(){
+      caretSettle = 0;
+      if(caretRAF) return;
+      caretRAF = requestAnimationFrame(function(){ caretRAF = 0; drawCaret(); });
+    }, CARET_BURST);
+    return;
+  }
   caretRAF = requestAnimationFrame(function(){ caretRAF = 0; drawCaret(); });
 }
 /* 타건·터치 직후엔 프레임을 기다리지 않고 바로 그린다 (커서가 한 박자 늦게 따라오던 원인) */
 function drawCaretNow(){
   if(caretRAF){ cancelAnimationFrame(caretRAF); caretRAF = 0; }
+  if(caretSettle){ clearTimeout(caretSettle); caretSettle = 0; }
   drawCaret();
 }
 function hideCaret(){
@@ -3086,23 +3125,24 @@ function drawCaret(){
     lastCaretWidth = fw;
     caretStyleDirty = false;
     mirPrefix = ''; mirNode = null;          // 폭·글꼴이 바뀌면 미러를 새로 만든다
+    caretBase.ok = false;
   }
+  if(!caretBase.ok) measureCaretBase();      // 창 크기가 바뀐 뒤 한 번만
   if(!mirMark){ mirMark = document.createElement('span'); mirMark.textContent = '|'; }
   var v = f.value;
   mirrorSet(pos >= v.length ? v : v.slice(0, pos));
   if(mirMark.parentNode !== caretMirror) caretMirror.appendChild(mirMark);
   var mx = mirMark.offsetLeft, my = mirMark.offsetTop, mh = mirMark.offsetHeight || parseInt(cs.lineHeight, 10) || 16;
-  var fr = f.getBoundingClientRect();
-  var pr = paperEl.getBoundingClientRect();
-  caretBar.style.left = Math.round(fr.left - pr.left + mx) + 'px';
-  caretBar.style.top = Math.round(fr.top - pr.top + my) + 'px';
+  caretBar.style.left = Math.round(caretBase.dx + mx) + 'px';
+  caretBar.style.top = Math.round(caretBase.dy + my) + 'px';
   caretBar.style.height = Math.max(13, Math.round(mh)) + 'px';
   caretBar.classList.add('on');
+  caretDrawnAt = Date.now();
   caretKeepSolid();
 }
-window.addEventListener('scroll', function(){ queueCaret(); }, {passive:true});
+window.addEventListener('scroll', function(){ caretBase.ok = false; queueCaret(); }, {passive:true});
 /* 화면 폭이 바뀌면(회전·창 크기·키보드 전환) 다음 프레임에 미러 폭을 다시 잡는다 */
-window.addEventListener('resize', function(){ caretStyleDirty = true; queueCaret(); measureKb(); });
+window.addEventListener('resize', function(){ caretStyleDirty = true; caretBase.ok = false; queueCaret(); measureKb(); });
 
 function ensureVisible(f){
   if(kbMode !== 'custom' || !kbShown) return;
@@ -3152,30 +3192,63 @@ function keyFrom(el0){
   if(!el0 || !el0.closest) return null;
   return el0.closest('.key');
 }
-/* 손가락이 키 사이 틈새·테두리에 닿아도 가장 가까운 키를 잡는다 (8px 반경)
-   → 두 엄지로 빠르게 칠 때 터치가 씹히지 않는다 */
-function keyAtPoint(x, y){
+/* 캐시가 아직 없을 때(막 올라온 키보드)만 쓰는 옛 방식 */
+function keyAtPointDom(x, y){
   if(!document.elementFromPoint) return null;
   var b = keyFrom(document.elementFromPoint(x, y));
   if(b) return b;
-  /* 키 판 바깥(아래 여백·위쪽 칩 줄)은 일부러 비워 둔다 */
   if(kbHitRect && (y > kbHitRect.bottom + 2 || y < kbHitRect.top - 8)) return null;
-  var dirs = [[0,-8],[0,8],[-8,0],[8,0],[-8,-8],[8,-8],[-8,8],[8,8],
-              [0,-5],[0,5],[-5,0],[5,0]];
+  var dirs = [[0,-8],[0,8],[-8,0],[8,0],[-8,-8],[8,-8],[-8,8],[8,8]];
   for(var i=0;i<dirs.length;i++){
     b = keyFrom(document.elementFromPoint(x + dirs[i][0], y + dirs[i][1]));
     if(b) return b;
   }
   return null;
 }
+/* 손가락이 키 사이 틈새·테두리에 닿아도 가장 가까운 키를 잡는다.
+   DOM을 한 번도 찌르지 않고 measureKb()가 캐시한 사각형(숫자)만 비교한다.
+   ① 점이 든 키 → 바로 그 키, ② 틈새 → 키 판 안에서 가장 가까운 키(모서리까지 유클리드 거리). */
+function keyAtPoint(x, y){
+  var bx = kbBoxes, i, b;
+  if(!bx.length){                       // 아직 잰 적이 없으면 한 번만 재고 옛 방식으로
+    if(kbRising) return keyAtPointDom(x, y);
+    measureKbNow();
+    bx = kbBoxes;
+    if(!bx.length) return keyAtPointDom(x, y);
+  }
+  for(i=0;i<bx.length;i++){
+    b = bx[i];
+    if(x >= b.l && x <= b.r && y >= b.t && y <= b.b) return b.el;
+  }
+  /* 키 판 바깥(아래 여백·위쪽 칩 줄)은 일부러 비워 둔다 */
+  if(!kbHitRect || y > kbHitRect.bottom + 2 || y < kbHitRect.top - 8) return null;
+  var best = null, bestD = 1e9, bestC = 1e9;
+  for(i=0;i<bx.length;i++){
+    b = bx[i];
+    var dx = x < b.l ? b.l - x : (x > b.r ? x - b.r : 0);
+    var dy = y < b.t ? b.t - y : (y > b.b ? y - b.b : 0);
+    var d = dx * dx + dy * dy;
+    var cdx = x - b.cx, cdy = y - b.cy;
+    var cd = cdx * cdx + cdy * cdy;
+    if(d < bestD - 0.5 || (d < bestD + 0.5 && cd < bestC)){
+      bestD = d; bestC = cd; best = b.el;
+    }
+  }
+  return best;
+}
+var touchKeyMap = {};                      // touch identifier → 누르고 있는 키
 kbRows.addEventListener('touchstart', function(e){
   if(e.cancelable) e.preventDefault();     // 300ms 지연·더블탭 확대를 키 안에서만 막는다
   var ts = e.changedTouches;
   if(!ts) return;
   /* 두 엄지가 20ms 간격으로 겹쳐 눌려도 changedTouches를 하나씩 다 처리한다 */
   for(var i=0;i<ts.length;i++){
-    var b = keyFrom(ts[i].target) || keyAtPoint(ts[i].clientX, ts[i].clientY);
-    if(b) pressKey(b, ts[i].clientX, ts[i].clientY);
+    var b = keyFrom(ts[i].target);
+    if(!b) b = keyAtPoint(ts[i].clientX, ts[i].clientY);
+    if(b){
+      touchKeyMap[ts[i].identifier] = b;
+      pressKey(b, ts[i].clientX, ts[i].clientY);
+    }
   }
 }, {passive:false});
 /* pointerdown은 마우스·펜 폴백만 (터치는 위 touchstart가 이미 처리) */
@@ -3305,13 +3378,26 @@ function startHold(){
     }, 72);
   }, 420);
 }
+/* 마우스·펜만 여기서 한꺼번에 푼다 (터치는 아래에서 뗀 손가락만 푼다) */
 ['pointerup','pointercancel','pointerleave'].forEach(function(ev){
-  kbRows.addEventListener(ev, releaseKeys);
+  kbRows.addEventListener(ev, function(e){ if(!e.pointerType || e.pointerType !== 'touch') releaseKeys(); });
 });
-window.addEventListener('pointerup', releaseKeys);
-/* 터치는 touchend·touchcancel에서도 풀어 준다 (터치를 pointerup이 놓치는 경우 대비) */
+window.addEventListener('pointerup', function(e){ if(!e.pointerType || e.pointerType !== 'touch') releaseKeys(); });
+/* 터치는 뗀 손가락의 키만 푼다 — 다른 엄지의 키가 같이 풀리거나
+   백스페이스 연타가 끊기던 문제를 막는다 */
+function releaseTouches(e){
+  var ts = e.changedTouches;
+  if(!ts || !ts.length){ releaseKeys(); touchKeyMap = {}; return; }
+  for(var i=0;i<ts.length;i++){
+    var k = touchKeyMap[ts[i].identifier];
+    if(!k) continue;
+    delete touchKeyMap[ts[i].identifier];
+    try{ k.classList.remove('down'); }catch(err){}
+    if(k.getAttribute('data-act') === 'back') clearHold();
+  }
+}
 ['touchend','touchcancel'].forEach(function(ev){
-  document.addEventListener(ev, function(){ releaseKeys(); }, {passive:true});
+  document.addEventListener(ev, releaseTouches, {passive:true});
 });
 /* 스페이스바 트랙패드: 손가락을 움직이면 커서가 따라오고, 떼면 끝 */
 document.addEventListener('pointermove', function(e){
@@ -3335,6 +3421,7 @@ function applyKbMode(){
   kbNativeBtn.textContent = custom ? '⌨️ 기본 키보드' : '⌨️ ASMR 키보드';
   if(barKb) barKb.classList.toggle('on', custom && editing && kbShown);
   layoutDock();
+  if(!kbRising) measureKb();      // 키 판이 보이거나 숨을 때 사각형 캐시를 맞춘다
 }
 function switchKbMode(){
   if(kbMode === 'custom'){ kbMode = 'native'; }
@@ -3546,6 +3633,8 @@ function caretAtPoint(f, cx, cy){
 function wakeKeyboard(f, opt){
   if(kbMode !== 'custom' || kbShown || !f || !editing) return false;
   kbShown = true;
+  kbBoxes = [];                          // 올라오는 중엔 키가 움직인다 — 다 올라온 뒤에 다시 잰다
+  kbRising = true;
   kbEl.classList.add('rise');
   applyKbMode();
   if(!(opt && opt.silent)){ if(!primed) primeAudio(); try{ playSound('op'); }catch(e){} }
@@ -3557,7 +3646,11 @@ function wakeKeyboard(f, opt){
   requestAnimationFrame(function(){
     ensureVisible(f);
     drawCaretNow();
-    setTimeout(function(){ try{ kbEl.classList.remove('rise'); }catch(e){} }, 120);
+    setTimeout(function(){
+      try{ kbEl.classList.remove('rise'); }catch(e){}
+      kbRising = false;
+      measureKb();                         // 애니메이션이 끝난 뒤 최종 좌표로 잰다
+    }, 120);
   });
   return true;
 }
