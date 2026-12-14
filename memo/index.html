@@ -1969,11 +1969,9 @@ function cardNode(m){
   t.textContent = (m.kind === 'memo' ? '📝 ' : '📔 ') + (fmtDiaryShort(m.date) || fmtShort(m.updated));
   f.appendChild(t);
   if(m.mood){ var mb = el('span'); mb.textContent = moodGlyph(m.mood); f.appendChild(mb); }
-  if(m.photos.length){ var fb = el('span','b'); fb.textContent = '📷 '+m.photos.length; f.appendChild(fb); }
-  if(m.stickers.length){ var sb = el('span','b'); sb.textContent = '🎀 '+m.stickers.length; f.appendChild(sb); }
   var sc0 = socCounts(m.id);
   var cb = el('span','b'); cb.textContent = '💬 '+(sc0.c || 0); f.appendChild(cb);
-  if(sc0.s){ var stb = el('span','b'); stb.textContent = '💮 '+sc0.s; f.appendChild(stb); }
+  var stb = el('span','b'); stb.textContent = '💮 '+(sc0.s || 0); f.appendChild(stb);
   c.appendChild(f);
 
   c.addEventListener('click', function(){
