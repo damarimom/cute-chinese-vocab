@@ -2928,7 +2928,16 @@ function syncField(f){
   KB.caret = s.a; KB.selA = s.a; KB.selB = s.b;
   kbReset();                          // 커서/선택을 옴기면 조합은 확정
 }
-function hasSelection(){ return KB.selB > KB.selA; }
+function hasSelection(){
+  if(KB.selB > KB.selA) return true;
+  var f = kbFieldNow();
+  var ds = f ? readDomSel(f) : null;
+  if(ds && ds.b > ds.a){
+    KB.selA = ds.a; KB.selB = ds.b; KB.caret = ds.a;
+    return true;
+  }
+  return false;
+}
 function kbAfterEdit(f){
   if(!cur) return;
   if(f === bodyIn){ cur.body = bodyIn.value; }
@@ -2939,12 +2948,18 @@ function kbAfterEdit(f){
 }
 /* 선택 영역을 지운다 (전체 선택 후 ⌫/입력 모두 이 경로를 탄다) */
 function deleteSelection(f){
-  var v = f.value, a = Math.min(KB.selA, KB.selB), b = Math.max(KB.selA, KB.selB);
+  var ds = readDomSel(f);
+  var a = KB.selA, b = KB.selB;
+  if(ds && ds.b > ds.a && b <= a){ a = ds.a; b = ds.b; }
+  var v = f.value;
+  a = Math.min(a, b); b = Math.max(a, b);
   if(b <= a) return false;
   if(b > v.length){ b = v.length; }
   if(a > b) a = b;
   f.value = v.slice(0, a) + v.slice(b);
   kbReset();
+  try{ if(window.getSelection) window.getSelection().removeAllRanges(); }catch(e){}
+  try{ f.setSelectionRange(a, a); }catch(e){}
   setCaret(f, a);
   kbAfterEdit(f);
   return true;
@@ -3259,7 +3274,9 @@ function keyAtPoint(x, y){
   return best;
 }
 var touchKeyMap = {};                      // touch identifier → 누르고 있는 키
-kbRows.addEventListener('touchstart', function(e){
+/* kbRows가 아니라 .kb 전체에서 받아야 좌우/아래 여백에 닿은 엄지 터치도 안 씹힌다 */
+kbEl.addEventListener('touchstart', function(e){
+  if(e.target && e.target.closest && e.target.closest('.kbtop')) return;
   if(e.cancelable) e.preventDefault();     // 300ms 지연·더블탭 확대를 키 안에서만 막는다
   var ts = e.changedTouches;
   if(!ts) return;
@@ -3573,9 +3590,7 @@ document.addEventListener('selectionchange', function(){
   if(kbMode !== 'custom') return;
   if(Date.now() < KB.sup) return;
   var f = kbFieldNow();
-  var a = null;
-  try{ a = document.activeElement; }catch(e){}
-  if(!f || a !== f) return;
+  if(!f) return;
   var sel = readDomSel(f);
   if(!sel) return;
   /* 접힌 커서는 우리가 KB.caret으로 들고 있으므로 무시한다 (탭한 자리와 어긋나지 않게).
