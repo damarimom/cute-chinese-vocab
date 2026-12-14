@@ -2651,6 +2651,8 @@ function queueLayout(vis){
 function saveNow(){
   if(!cur) return;
   if(curFresh && !hasContent(cur)) return;
+  /* 이 일기를 쓴 사람 — 비밀 댓글을 볼 수 있는 주인 */
+  if(!cur.author && nickNow()) cur.author = nickNow();
   var wasNew = curFresh;
   cur.updated = Date.now();
   var ok = lset('memo_'+cur.id, JSON.stringify(cur));
