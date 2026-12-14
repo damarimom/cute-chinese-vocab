@@ -1397,49 +1397,70 @@ function rectOf(el){
   return r;
 }
 function spark(el, box){
+  /* 피클 앱 웹뷰에서 DOM 요소 생성 폭증으로 인한 터치 랙 방지: 초당 최대 1회만 */
+  if(Date.now() - spark.last < 300) return;
+  spark.last = Date.now();
   var r = box || rectOf(el);
-  var n = 3;
-  for(var i=0;i<n;i++){
-    (function(idx){
-      var s = document.createElement('span');
-      s.className = 'spark';
-      s.textContent = GLYPHS[Math.floor(Math.random()*GLYPHS.length)];
-      s.style.left = (r.left + r.width*(0.28 + Math.random()*0.44)) + 'px';
-      s.style.top  = (r.top  + r.height*(0.34 + Math.random()*0.34)) + 'px';
-      s.style.fontSize = (10 + Math.random()*7) + 'px';
-      s.style.color = Math.random() < 0.35 ? '#ffffff' : 'var(--acc2)';
-      s.style.setProperty('--dx', ((Math.random()-0.5) * 46).toFixed(1) + 'px');
-      s.style.setProperty('--dy', (-26 - Math.random()*30).toFixed(1) + 'px');
-      s.style.setProperty('--r1', ((Math.random()-0.5)*50).toFixed(0) + 'deg');
-      s.style.setProperty('--r2', ((Math.random()-0.5)*140).toFixed(0) + 'deg');
-      s.style.animationDelay = (idx * 0.02) + 's';
-      document.body.appendChild(s);
-      setTimeout(function(){ if(s.parentNode) s.parentNode.removeChild(s); }, 900);
-    })(i);
-  }
+  var s = document.createElement('span');
+  s.className = 'spark';
+  s.textContent = GLYPHS[Math.floor(Math.random()*GLYPHS.length)];
+  s.style.left = (r.left + r.width*0.5) + 'px';
+  s.style.top  = (r.top  + r.height*0.4) + 'px';
+  s.style.fontSize = '14px';
+  s.style.color = 'var(--acc2)';
+  document.body.appendChild(s);
+  setTimeout(function(){ if(s.parentNode) s.parentNode.removeChild(s); }, 600);
 }
+spark.last = 0;
 
 /* ================= pad wiring ================= */
 var pad = document.getElementById('pad');
 function releaseKey(btn){ if(btn) btn.classList.remove('down'); }
 
+function handlePadKey(btn){
+  if(!btn) return;
+  btn.classList.add('down');
+  var k = btn.getAttribute('data-k');
+  applyKey(k);
+  primeAudio();
+  if(k === '=') playSound('eq');
+  else if(isOp(k)) playSound('op');
+  else playSound('tap');
+}
+
+pad.addEventListener('touchstart', function(ev){
+  if(!ev.changedTouches) return;
+  for(var i=0;i<ev.changedTouches.length;i++){
+    var t = ev.changedTouches[i];
+    var target = document.elementFromPoint(t.clientX, t.clientY);
+    var btn = target && target.closest ? target.closest('.key') : null;
+    if(btn){
+      ev.preventDefault();
+      handlePadKey(btn);
+    }
+  }
+}, {passive:false});
+
 pad.addEventListener('pointerdown', function(ev){
+  if(ev.pointerType === 'touch') return; // touchstart가 이미 처리함
   var btn = ev.target.closest ? ev.target.closest('.key') : null;
   if(!btn) return;
   if(ev.pointerType === 'mouse' && ev.button > 0) return;
   ev.preventDefault();
-  var box = rectOf(btn);   // measured before the cap moves
-  /* 손끝이 닿으면 화면이 먼저 답한다: 눌린 모양 → 숫자 → 반짝임 순서로 그리고,
-     소리는 그 뒤(다음 틱)에 낸다. */
-  btn.classList.add('down');
-  var k = btn.getAttribute('data-k');
-  applyKey(k);
-  spark(btn, box);
-  primeAudio();            /* 제스처 안에서 출력을 열어 두고 */
-  if(k === '=') playSound('eq');
-  else if(isOp(k)) playSound('op');
-  else playSound('tap');
-  if(navigator.vibrate) { try{ navigator.vibrate(8); }catch(e){} }
+  handlePadKey(btn);
+});
+['touchend','touchcancel'].forEach(function(t){
+  pad.addEventListener(t, function(ev){
+    if(ev.changedTouches){
+      for(var i=0;i<ev.changedTouches.length;i++){
+        var tc = ev.changedTouches[i];
+        var target = document.elementFromPoint(tc.clientX, tc.clientY);
+        var btn = target && target.closest ? target.closest('.key') : null;
+        releaseKey(btn);
+      }
+    }
+    releaseAllKeys();
+  }, {passive:true});
 });
 ['pointerup','pointercancel','pointerleave'].forEach(function(t){
   pad.addEventListener(t, function(ev){
