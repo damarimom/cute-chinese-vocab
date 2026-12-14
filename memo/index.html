@@ -943,10 +943,9 @@ body[data-mode="read"] .stampmark.show{display:block}
           <textarea class="body" id="bodyIn" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="오늘의 딸기우유 한 모금처럼, 편하게 적어 보세요 🍓"></textarea>
           <div class="photostrip" id="photoStrip"></div>
           <div class="stklayer" id="stkLayer"></div>
-          <div class="stampmark" id="stampMark" aria-hidden="true"></div>
         </article>
       </div>
-      <div class="social" id="social">
+      <div class="social" id="social" style="display:none!important">
         <section class="sec">
           <div class="sechead"><b>💮 참 잘했어요</b><span class="cnt" id="stampCount"></span></div>
           <div class="stamprow" id="stampTray"></div>
@@ -1970,9 +1969,6 @@ function cardNode(m){
   t.textContent = (m.kind === 'memo' ? '📝 ' : '📔 ') + (fmtDiaryShort(m.date) || fmtShort(m.updated));
   f.appendChild(t);
   if(m.mood){ var mb = el('span'); mb.textContent = moodGlyph(m.mood); f.appendChild(mb); }
-  var sc0 = socCounts(m.id);
-  var cb = el('span','b'); cb.textContent = '💬 '+(sc0.c || 0); f.appendChild(cb);
-  var stb = el('span','b'); stb.textContent = '💮 '+(sc0.s || 0); f.appendChild(stb);
   c.appendChild(f);
 
   c.addEventListener('click', function(){
