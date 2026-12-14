@@ -84,7 +84,12 @@ input,textarea{-webkit-appearance:none;appearance:none;font-family:inherit;color
 body[data-view="list"] .app{padding-bottom:calc(env(safe-area-inset-bottom) + 24px)}
 
 /* ---------------- header ---------------- */
-.top{display:flex;align-items:center;gap:6px;min-height:38px;margin-bottom:7px}
+.top{
+  position:sticky;top:0;z-index:60;
+  display:flex;align-items:center;gap:6px;min-height:42px;margin:-4px -14px 10px;padding:6px 14px;
+  background:var(--bg);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+}
 .brand{flex:1 1 auto;min-width:0;display:flex;align-items:baseline;gap:6px;padding-left:2px}
 .brand b{font-family:var(--font-display);font-weight:400;font-size:17px;color:var(--ink);letter-spacing:.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .brand span{font-family:'JetBrains Mono',monospace;font-size:8px;letter-spacing:1.6px;color:#c98fa8;opacity:.9}
@@ -95,6 +100,11 @@ body[data-view="list"] .app{padding-bottom:calc(env(safe-area-inset-bottom) + 24
   box-shadow:inset 0 1px 0 #fff, 0 0 0 1px rgba(255,255,255,.9), 0 4px 8px -6px var(--sh);
   transition:transform .12s cubic-bezier(.2,1.5,.45,1)
 }
+.iconbtn.backbtn{
+  width:auto;padding:0 12px 0 10px;gap:4px;display:inline-flex;align-items:center;
+  font-family:var(--font-display);font-size:13px;font-weight:700;
+}
+.iconbtn.backbtn span{font-size:15px;line-height:1}
 .iconbtn:active{transform:scale(.93)}
 .iconbtn[hidden]{display:none}
 
@@ -905,7 +915,7 @@ body[data-mode="read"] .stampmark.show{display:block}
 
 <div class="app">
   <header class="top">
-    <button class="iconbtn" id="backBtn" aria-label="목록으로" hidden>←</button>
+    <button class="iconbtn backbtn" id="backBtn" aria-label="목록으로" hidden><span>←</span><b>목록</b></button>
     <div class="brand"><b>다이어리</b><span>ASMR DIARY</span></div>
     <button class="modepill delpill" id="trashBtn" aria-label="일기 지우기" hidden>삭제</button>
     <button class="modepill" id="modeBtn" aria-label="이 일기 수정하기" hidden>✏️ 수정</button>
@@ -1087,6 +1097,31 @@ var app = { sound:'cream' };
 function ls(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
 function lset(k,v){ try{ localStorage.setItem(k,v); return true; }catch(e){ return false; } }
 function ldel(k){ try{ localStorage.removeItem(k); }catch(e){} }
+
+/* 기기별 개인 설정 (테마, 글꼴, 소리, 키패드 색, 내 닉네임) — 상대방에게 동기화하지 않고 내 폰에만 간직한다 */
+function getLocalPref(k, fallback){
+  try{
+    var s = sessionStorage.getItem(k);
+    if(s) return s;
+    var m = document.cookie.match(new RegExp('(?:^|;\\s*)' + k + '=([^;]+)'));
+    if(m){
+      var v = decodeURIComponent(m[1]);
+      try{ sessionStorage.setItem(k, v); }catch(e){}
+      return v;
+    }
+  }catch(e){}
+  try{
+    var old = localStorage.getItem(k.replace('my_',''));
+    if(old) return old;
+  }catch(e){}
+  return fallback;
+}
+function setLocalPref(k, v){
+  try{ sessionStorage.setItem(k, v); }catch(e){}
+  try{
+    document.cookie = k + '=' + encodeURIComponent(v) + '; max-age=31536000; path=/; SameSite=Lax';
+  }catch(e){}
+}
 
 /* =====================================================================
    audio — pools of preloaded clips so a key sounds the instant it is down
@@ -1440,7 +1475,7 @@ function setSound(id){
   if(app.sound !== id){
     var prev = builtMode;
     app.sound = id;
-    lset('memo_sound', id);
+    setLocalPref('memo_my_sound', id);
     paintSound();                    /* 알약 표시는 먼저 0ms */
     if(id === 'mute'){
       stopAll();
@@ -1541,6 +1576,7 @@ var THEMES = [['milk','딸기우유'],['peach','복숭아우유'],['mint','민�
 
 var cur = null;
 var curFresh = false;
+var curDirty = false;
 var saveTimer = null;
 var selectedUid = null;
 
@@ -1907,6 +1943,11 @@ function showEdit(){
   trashBtn.hidden = !editing;
   newBtn.hidden = true;
   applyMode();
+  try{
+    if(!(history.state && history.state.memoView === 'edit')){
+      history.pushState({ memoView: 'edit' }, '');
+    }
+  }catch(e){}
 }
 function renderList(){
   dropGuideMemos();
@@ -2019,6 +2060,7 @@ function openMemo(id){
   if(!m){ toast('일기를 찾지 못했어요'); return; }
   cur = m;
   curFresh = false;
+  curDirty = false;
   selectedUid = null;
   ensureAuthor(m);
   kbReset();
@@ -2435,7 +2477,7 @@ function applyAppTheme(){
 }
 function loadAppTheme(){
   APP_THEME = {id:'milk', color:''};
-  var raw = ls('memo_theme');
+  var raw = getLocalPref('memo_my_theme', null);
   if(raw){
     try{
       var o = JSON.parse(raw);
@@ -2449,7 +2491,7 @@ function loadAppTheme(){
 }
 function saveAppTheme(t){
   APP_THEME = t;
-  lset('memo_theme', JSON.stringify(t));
+  setLocalPref('memo_my_theme', JSON.stringify(t));
   applyAppTheme();
 }
 
@@ -2497,12 +2539,12 @@ function applyFont(name){
 }
 function saveFont(name){
   APP_FONT = fontEntry(name)[0];
-  lset('memo_font', APP_FONT);
+  setLocalPref('memo_my_font', APP_FONT);
   applyFont(APP_FONT);
   toast(APP_FONT + ' 글꼴로 바꿨어요 🔤');
 }
 function loadFont(){
-  var v = ls('memo_font');
+  var v = getLocalPref('memo_my_font', 'Pretendard');
   APP_FONT = fontEntry(v || 'Pretendard')[0];
   return APP_FONT;
 }
@@ -2537,12 +2579,12 @@ function applyKbColor(hex){
 }
 function saveKbColor(hex){
   KB_COLOR = hex;
-  lset('memo_kb_color', hex);
+  setLocalPref('memo_my_kb_color', hex);
   applyKbColor(hex);
   toast('키패드 색을 바꿨어요 ⌨️');
 }
 function loadKbColor(){
-  var v = ls('memo_kb_color');
+  var v = getLocalPref('memo_my_kb_color', '#ffffff');
   KB_COLOR = (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v)) ? v.toLowerCase() : '#ffffff';
   return KB_COLOR;
 }
@@ -2677,6 +2719,7 @@ function saveNow(){
   var ok = lset('memo_'+cur.id, JSON.stringify(cur));
   if(ok){
     curFresh = false;
+    curDirty = false;
     metaDate.textContent = fmtDiaryDay(cur.date || dayOf(cur.created));
     flashSaved();
     if(wasNew) dropGuideMemos();
@@ -2685,20 +2728,34 @@ function saveNow(){
   }
 }
 function queueSave(){
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(saveNow, 2500);  /* 미니앱 사진 JSON 직렬화·저장 브리지 호출 최소화 */
+  curDirty = true;
+  /* 동시 접속 중 매 타건 자동 저장은 비활성화:
+     타이머로 연속 lset이 발생하면 상대방 기기에 연속 클라우드 동기화와 새로고침이 걸려
+     심한 로딩 지연이 발생함.
+     저장은 사용자가 💾 저장 버튼을 누르거나, 사진/스티커 조작, 또는 목록으로 나갈 때(closeEditor)만 1회 저장 */
 }
-function closeEditor(){
+function closeEditor(fromPop){
   clearTimeout(saveTimer);
   if(cur){
-    if(hasContent(cur)) saveNow();
+    if((curDirty || curFresh) && hasContent(cur)) saveNow();
     else if(curFresh) ldel('memo_'+cur.id);
   }
+  curDirty = false;
   selectedUid = null;
   try{ document.activeElement.blur(); }catch(e){}
   editing = false;
   showList();
+  if(!fromPop){
+    try{
+      if(history.state && history.state.memoView === 'edit') history.replaceState(null, '');
+    }catch(e){}
+  }
 }
+window.addEventListener('popstate', function(){
+  if(bodyEl.getAttribute('data-view') === 'edit'){
+    closeEditor(true);
+  }
+});
 
 /* =====================================================================
    Hangul: 두벌식 조합기
@@ -6156,7 +6213,7 @@ if(cmtName && !cmtName.value) cmtName.value = nickNow();
   applyKbColor(loadKbColor());
   applyFont(loadFont());
   loadCustom();
-  var s = ls('memo_sound');
+  var s = getLocalPref('memo_my_sound', 'cream');
   app.sound = (s && SOUND_MODES[s]) ? s : 'cream';
   buildMode(app.sound);
   paintSound();
