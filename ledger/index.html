@@ -985,7 +985,7 @@ var sfx = (function(){
     bufQueued[file] = 1;
     function done(b){ bufQueued[file] = 0; if (b && c === ctx) bufs[file] = b; }
     try {
-      fetch('audio/' + file + '.mp3?v=3')
+      fetch('audio/' + file + '.mp3?v=4')
         .then(function(r){ return r.arrayBuffer(); })
         .then(function(ab){
           raws[file] = ab;                              /* 원본은 통째로 남기고 */
@@ -1038,7 +1038,7 @@ var sfx = (function(){
     var els = [];
     for (var i=0;i<n;i++){
       var a = document.createElement('audio');
-      a.src = 'audio/' + file + '.mp3?v=3';
+      a.src = 'audio/' + file + '.mp3?v=4';
       a.preload = 'auto';
       a.setAttribute('playsinline','');
       a.volume = 0.9;
@@ -1131,7 +1131,7 @@ var sfx = (function(){
       var m = SOUND_SETS[id];
       if (!m || !m.tap) return;
       primeEl = document.createElement('audio');
-      primeEl.src = 'audio/' + m.tap[0] + '.mp3?v=3';
+      primeEl.src = 'audio/' + m.tap[0] + '.mp3?v=4';
       primeEl.preload = 'auto';
       primeEl.muted = true;
       primeEl.setAttribute('playsinline','');
