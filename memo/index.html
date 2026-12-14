@@ -936,7 +936,7 @@ body[data-mode="read"] .stampmark.show{display:block}
           <div class="caretbar" id="caretBar" aria-hidden="true"></div>
           <div class="tape"></div>
           <div class="kindrow" id="kindRow"></div>
-          <input class="title" id="titleIn" maxlength="60" placeholder="제목 (없어도 괜찮아요)">
+          <input class="title" id="titleIn" maxlength="60" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="제목 (없어도 괜찮아요)">
           <div class="meta">
             <button class="datebtn" id="dateBtn" type="button" aria-label="날짜 바꾸기"><span id="metaDate">—</span><i class="cal">📅</i></button>
             <span class="dot"></span>
@@ -944,7 +944,7 @@ body[data-mode="read"] .stampmark.show{display:block}
             <span class="ok off" id="saveOk">저장됨 ✓</span>
           </div>
           <div class="diarystrip" id="diaryStrip"></div>
-          <textarea class="body" id="bodyIn" placeholder="오늘의 딸기우유 한 모금처럼, 편하게 적어 보세요 🍓"></textarea>
+          <textarea class="body" id="bodyIn" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="오늘의 딸기우유 한 모금처럼, 편하게 적어 보세요 🍓"></textarea>
           <div class="photostrip" id="photoStrip"></div>
           <div class="stklayer" id="stkLayer"></div>
           <div class="stampmark" id="stampMark" aria-hidden="true"></div>
@@ -2637,36 +2637,41 @@ function savePaperColor(hex){
 
 /* 실제 높이를 다시 재는 건 한 프레임에 한 번만 (타건마다 동기 리페을 방지)
    height='auto'로 되돌리는 건 글이 줄었을 때만 — 늘어날 땐 지금 높이로 넘칠 때만 키운다. */
-var lastGrowLen = -2, growQueued = false, wantVisible = false;
+var lastGrowLen = -2, growQueued = false, wantVisible = false, growTimer = 0;
 function autoGrow(){
-  if(!cur) return;
+  if(!cur) return false;
   var len = bodyIn.value.length;
-  if(len === lastGrowLen) return;
+  if(len === lastGrowLen) return false;
   var shrunk = (len < lastGrowLen);
   lastGrowLen = len;
   if(shrunk){
-    /* 지웠을 때만 높이를 다시 잰다 (한 줄 줄었는데도 긴 글 전체 레이아웃이 도는 걸 막는다) */
+    /* 지웠을 때만 높이를 다시 잰다 */
     bodyIn.style.height = 'auto';
     bodyIn.style.height = Math.max(112, bodyIn.scrollHeight) + 'px';
-    return;
+    return true;
   }
-  /* 늘어날 때: 지금 높이로 넘칠 때만 키운다 — 매 타건 height:auto 동기 리플로우 없음 */
+  /* 늘어날 때: 지금 높이로 넘칠 때만 키운다 */
   var need = bodyIn.scrollHeight;
   if(need > bodyIn.clientHeight + 1){
     bodyIn.style.height = Math.max(112, need) + 'px';
+    return true;
   }
+  return false;
 }
 function flushLayout(){
   growQueued = false;
-  autoGrow();
-  if(wantVisible){ wantVisible = false; ensureVisible(kbFieldNow()); }
+  var grew = autoGrow();
+  if(wantVisible && grew){ wantVisible = false; ensureVisible(kbFieldNow()); }
+  else wantVisible = false;
   queueCaret();
 }
 function queueLayout(vis){
   if(vis) wantVisible = true;
   if(growQueued) return;
   growQueued = true;
-  requestAnimationFrame(flushLayout);
+  clearTimeout(growTimer);
+  /* 매 타건마다 scrollHeight 강제 계산을 피하고 90ms 묶어서 1회만 확인 */
+  growTimer = setTimeout(function(){ requestAnimationFrame(flushLayout); }, 90);
 }
 
 function saveNow(){
