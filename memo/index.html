@@ -1101,32 +1101,87 @@ var audioBox = document.getElementById('audioBox');
 /* 사파리·홈화면 PWA가 예전 물방울/클립을 캐시로 계속 쓰지 않도록 버전 쿼리를 붙인다 */
 var SND_V = '?v=3';
 function sndUrl(file){ return 'sounds/'+file+'.mp3'+SND_V; }
-function makePool(file,n){
+/* 한 사운드 모드의 클립 풀 — 모드마다 한 번만 만들어 캐시한다.
+   모드를 바꿀 때마다 16개 <audio>를 지우고 새로 만들면 그 순간 화면이 1초쯤 멈춘다. */
+var modePools = {};
+function makePool(target, box, file, n){
   var arr=[];
   for(var i=0;i<n;i++){
     var a = document.createElement('audio');
-    a.src = sndUrl(file);
     a.preload = 'auto';
     a.setAttribute('playsinline','');
     a.volume = .9;
-    audioBox.appendChild(a);
+    a.src = sndUrl(file);
+    box.appendChild(a);
     arr.push(a);
   }
-  pools[file] = {els:arr, i:0};
+  target[file] = {els:arr, i:0};
+}
+function buildPool(id){
+  var m = SOUND_MODES[id];
+  var p = {};
+  if(!m || !m.tap) return p;
+  var box = document.createElement('div');
+  box.style.display = 'none';
+  for(var t=0;t<m.tap.length;t++) makePool(p, box, m.tap[t], 3);   // 클립 x 3
+  makePool(p, box, m.op, 2);
+  makePool(p, box, m.eq, 2);
+  audioBox.appendChild(box);
+  return p;
+}
+function stopPools(p){
+  if(!p) return;
+  for(var f in p){
+    for(var i=0;i<p[f].els.length;i++){
+      try{ p[f].els[i].pause(); p[f].els[i].currentTime = 0; }catch(e){}
+    }
+  }
 }
 var builtMode = null;
 function buildMode(id){
-  if(builtMode === id) return;
+  if(builtMode === id){
+    if(modePools[id]) pools = modePools[id];
+    return;
+  }
+  var prev = builtMode;
   builtMode = id;
-  stopAll();
-  audioBox.innerHTML='';
-  pools = {};
-  var m = SOUND_MODES[id];
-  if(!m || !m.tap) return;
-  for(var t=0;t<m.tap.length;t++) makePool(m.tap[t],3);   // 4 clips x 3
-  makePool(m.op,2);
-  makePool(m.eq,2);
+  if(prev && prev !== id) stopPools(modePools[prev]);
+  if(modePools[id]){ pools = modePools[id]; }
+  else {
+    modePools[id] = buildPool(id);      // 처음 고른 사운드만 한 번 만든다
+    pools = modePools[id];
+  }
   if(actx) decodeMode(id);
+}
+var buildTimer = 0;
+function buildModeLater(id){
+  clearTimeout(buildTimer);
+  buildTimer = setTimeout(function(){
+    buildTimer = 0;
+    if(app.sound === id) buildMode(id);
+  }, 70);
+}
+/* 모드를 바꾼 그 순간의 소리 — 이미 받아 둔 클립이 있으면 0ms로 바로 */
+function previewSound(id){
+  var m = SOUND_MODES[id];
+  if(!m || !m.tap || !m.tap.length) return;
+  var file = m.tap[0];
+  var cached = modePools[id];
+  if(cached && cached[file]){
+    var p = cached[file];
+    for(var k=0;k<p.els.length;k++){
+      var a = p.els[p.i]; p.i = (p.i+1) % p.els.length;
+      if(a.paused || a.ended){
+        try{ var pr = a.play(); if(pr && pr.catch) pr.catch(function(){}); }catch(e){}
+        return;
+      }
+    }
+  }
+  try{
+    var one = new Audio(sndUrl(file));
+    one.setAttribute('playsinline',''); one.volume = .9;
+    var pr2 = one.play(); if(pr2 && pr2.catch) pr2.catch(function(){});
+  }catch(e){}
 }
 /* ---- Web Audio: iOS Safari에서도 0ms 지연으로 확실히 재생 ---- */
 var actx = null, buffers = {}, rawBuf = {}, decoding = {}, liveSrc = [];
@@ -1293,6 +1348,7 @@ function stopAll(){
     try{ liveSrc[s2].stop(0); }catch(e){}
   }
   liveSrc = [];
+  for(var id in modePools) stopPools(modePools[id]);
   for(var f in pools){
     for(var i=0;i<pools[f].els.length;i++){
       try{ pools[f].els[i].pause(); pools[f].els[i].currentTime = 0; }catch(e){}
@@ -1363,12 +1419,18 @@ function setSound(id){
   if(!SOUND_MODES[id]) return;
   primeAudio();
   if(app.sound !== id){
+    var prev = builtMode;
     app.sound = id;
     lset('memo_sound', id);
-    buildMode(id);
-    paintSound();
-    if(id === 'mute') stopAll();
-    else { tapTurn = 0; playSound('tap'); }
+    paintSound();                    /* 알약 표시는 먼저 0ms */
+    if(id === 'mute'){
+      stopAll();
+    } else {
+      if(prev && prev !== id) stopPools(modePools[prev]);
+      if(modePools[id]) pools = modePools[id];
+      previewSound(id);              /* 소리는 화면 갱신 직후 바로 */
+    }
+    buildModeLater(id);              /* 나머지 클립 준비는 다음 틱으로 미룬다 */
   } else if(id !== 'mute'){
     playSound('tap');
   }
@@ -1380,11 +1442,37 @@ function setSound(id){
     b.type='button';
     b.setAttribute('data-id',id);
     b.innerHTML = '<span class="e">'+SOUND_MODES[id].e+'</span><span>'+SOUND_MODES[id].n+'</span>';
-    b.addEventListener('click', function(ev){
-      ev.preventDefault();
-      setSound(id);
-    });
     soundRow.appendChild(b);
+  });
+  /* 손을 떼는 즉시 선택 (click의 300ms 지연 없음) — 옆으로 밀어 넘길 때는 선택하지 않는다 */
+  var sx = 0, sy = 0, moved = false, tid = null;
+  soundRow.addEventListener('touchstart', function(e){
+    var t = e.changedTouches && e.changedTouches[0];
+    if(!t) return;
+    sx = t.clientX; sy = t.clientY; moved = false; tid = t.identifier;
+  }, {passive:true});
+  soundRow.addEventListener('touchmove', function(e){
+    var ts = e.changedTouches;
+    if(!ts) return;
+    for(var i=0;i<ts.length;i++){
+      var t = ts[i];
+      if(t.identifier !== tid) continue;
+      if(Math.abs(t.clientX - sx) > 8 || Math.abs(t.clientY - sy) > 8) moved = true;
+    }
+  }, {passive:true});
+  soundRow.addEventListener('touchend', function(e){
+    if(moved) return;
+    var b = (e.target && e.target.closest) ? e.target.closest('.snd') : null;
+    if(!b) return;
+    if(e.cancelable) e.preventDefault();
+    setSound(b.getAttribute('data-id'));
+  }, {passive:false});
+  soundRow.addEventListener('pointerdown', function(e){
+    if(e.pointerType === 'touch') return;   // 터치는 touchend가 처리
+    var b = (e.target && e.target.closest) ? e.target.closest('.snd') : null;
+    if(!b) return;
+    e.preventDefault();
+    setSound(b.getAttribute('data-id'));
   });
 })();
 function paintSound(){
