@@ -989,6 +989,7 @@ body[data-mode="read"] .stampmark.show{display:block}
     <div class="kb" id="kb">
       <div class="kbtop">
         <span class="kblabel">🍓 ASMR KEYBOARD</span>
+        <button class="kchip" id="kbClearAll">🗑️ 싹 지우기</button>
         <button class="kchip" id="kbNative">⌨️ 기본 키보드</button>
         <button class="kchip kchip-ic" id="kbCollapse" aria-label="키보드 접기">⌄</button>
       </div>
@@ -2689,7 +2690,7 @@ function saveNow(){
 }
 function queueSave(){
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(saveNow, 900);   /* WKWebView 저장 브리지 호출을 줄인다 */
+  saveTimer = setTimeout(saveNow, 2500);  /* 미니앱 사진 JSON 직렬화·저장 브리지 호출 최소화 */
 }
 function closeEditor(){
   clearTimeout(saveTimer);
@@ -2936,6 +2937,15 @@ function hasSelection(){
     KB.selA = ds.a; KB.selB = ds.b; KB.caret = ds.a;
     return true;
   }
+  try{
+    var ws = window.getSelection && window.getSelection();
+    var st = ws ? String(ws) : '';
+    if(f && st && st.length >= 2 && f.value.indexOf(st) !== -1){
+      var idx = f.value.indexOf(st);
+      KB.selA = idx; KB.selB = idx + st.length; KB.caret = idx;
+      return true;
+    }
+  }catch(e){}
   return false;
 }
 function kbAfterEdit(f){
@@ -3481,6 +3491,21 @@ function switchKbMode(){
     try{ document.activeElement.blur(); }catch(e){}
     setTimeout(function(){ focusField(kbFieldNow()); }, 80);
   }
+}
+var kbClearAllBtn = document.getElementById('kbClearAll');
+if(kbClearAllBtn){
+  kbClearAllBtn.addEventListener('click', function(){
+    if(!editing) return;
+    var f = kbFieldNow();
+    if(!f || !f.value) return;
+    f.value = '';
+    kbReset();
+    try{ if(window.getSelection) window.getSelection().removeAllRanges(); }catch(e){}
+    setCaret(f, 0, true);
+    kbAfterEdit(f);
+    primeAudio(); playSound('eq');
+    toast('깨끗이 비웠어요 🧹');
+  });
 }
 kbNativeBtn.addEventListener('click', function(ev){
   ev.preventDefault();
