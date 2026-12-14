@@ -2902,7 +2902,12 @@ function setCaret(f, pos, now){
   pos = Math.max(0, Math.min(pos, f.value.length));
   KB.caret = pos; KB.selA = pos; KB.selB = pos;
   KB.sup = Date.now() + 220;          // 내가 옮긴 동안의 selectionchange 무시
-  try{ f.setSelectionRange(pos, pos); }catch(e){}
+  /* 자체 키보드 모드에서는 DOM 선택을 절대 건드리지 않는다.
+     setSelectionRange는 아이폰 입력기(UITextInput) IPC를 깨워 타건을 늦춘다.
+     캐럿은 KB.caret 하나로만 들고, 화면에는 우리가 그리는 | 막대를 보여 준다. */
+  if(kbMode !== 'custom'){
+    try{ f.setSelectionRange(pos, pos); }catch(e){}
+  }
   if(now) drawCaretNow(); else queueCaret();
 }
 function readDomSel(f){
@@ -3031,7 +3036,12 @@ function focusField(f){
   KB.field = f;
   kbReset();
   KB.caret = f.value.length; KB.selA = KB.caret; KB.selB = KB.caret;
-  try{ f.focus(); }catch(e){}
+  /* 자체 키보드 모드: 입력창에 포커스를 주지 않는다.
+     포커스가 가는 순간부터 iOS가 그 입력창에 입력기·선택 IPC를 걸기 때문에,
+     우리 키보드로 칠 때는 DOM 포커스도 선택도 잡지 않고 KB.caret만 쓴다. */
+  if(kbMode !== 'custom'){
+    try{ f.focus(); }catch(e){}
+  }
   setCaret(f, KB.caret);
   drawCaretNow();
   ensureVisible(f);
@@ -3437,9 +3447,15 @@ function switchKbMode(){
   applyKbMode();
   if(!editing) return;                 // 읽기 모드에선 키보드 종류만 바꾸고 끝
   if(kbMode === 'native'){
-    /* 같은 탭 안에서 포커스를 줘야 iOS가 기본 키보드를 올린다 */
+    /* 기본 키보드로 넘어갈 때만 잠금을 풀고, 같은 탭 안에서 포커스와 캐럿을 넘긴다
+       (iOS는 실제 편집 가능한 입력창에 같은 제스처 안에서 포커스해야 기본 키보드를 올린다) */
     var f = kbFieldNow();
-    try{ f.readOnly = false; f.focus(); }catch(e){}
+    var pos = (KB.caret < 0) ? f.value.length : Math.min(KB.caret, f.value.length);
+    KB.field = f;
+    KB.caret = pos; KB.selA = pos; KB.selB = pos;
+    try{ f.readOnly = false; f.focus(); f.setSelectionRange(pos, pos); }catch(e){}
+    hideCaret();
+    layoutDock();
   } else {
     try{ document.activeElement.blur(); }catch(e){}
     setTimeout(function(){ focusField(kbFieldNow()); }, 80);
