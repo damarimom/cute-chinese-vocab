@@ -173,35 +173,7 @@
   .val-inc { color: var(--mint); }
   .val-exp { color: var(--danger); }
 
-  /* Filter & Legend */
-  .filter-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 10px;
-  }
-  .chips {
-    display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
-  }
-  .chip {
-    border: 1px solid var(--line);
-    background: var(--card-soft);
-    color: var(--muted);
-    border-radius: 999px;
-    padding: 5px 11px;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .chip.active {
-    background: var(--pink-deep);
-    border-color: var(--pink-deep);
-    color: #fff;
-  }
+  /* Legend */
   .legend {
     display: flex;
     gap: 8px;
@@ -664,14 +636,6 @@
   </div>
 
   <div class="card">
-    <div class="filter-row">
-      <div class="chips" id="filterChips">
-        <button class="chip active" data-filter="all">전체</button>
-        <button class="chip" data-filter="rec">⭐ 추천일만</button>
-        <button class="chip" data-filter="ban">🚫 금지일</button>
-        <button class="chip" data-filter="worked">🍓 출근한 날</button>
-      </div>
-    </div>
     <div class="weekdays">
       <div class="sun">일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div class="sat">토</div>
     </div>
@@ -1145,7 +1109,7 @@ const todayStr = toDateStr(now.getFullYear(), now.getMonth() + 1, now.getDate())
 let viewYear = now.getFullYear();
 let viewMonth = now.getMonth() + 1;
 let selectedDate = todayStr;
-let currentFilter = "all";
+let currentFilter = "all"; // 필터 칩 제거로 항상 all
 let entryType = "income";
 
 function toDateStr(y, m, d) {
@@ -1415,15 +1379,7 @@ document.getElementById("nextMonth").onclick = () => {
   renderAll();
 };
 
-document.getElementById("filterChips").addEventListener("click", e => {
-  const btn = e.target.closest(".chip");
-  if (!btn) return;
-  currentFilter = btn.dataset.filter;
-  document.querySelectorAll("#filterChips .chip").forEach(c => c.classList.remove("active"));
-  btn.classList.add("active");
-  renderCalendar();
-});
-
+// 필터 칩 줄은 제거됨 — 필터 없이 전체 달력을 그대로 보여준다
 document.getElementById("workToggle").onclick = () => {
   const day = getDay(selectedDate);
   day.worked = !day.worked;
