@@ -680,28 +680,23 @@
   </div>
 
   <div class="card">
-    <div class="detail-head">
-      <h2 class="detail-date" id="detailDate">12월 15일 (화)</h2>
+    <div class="detail-head acc-head" id="detailAccHead">
+      <div style="display:flex;align-items:center;gap:6px;min-width:0;flex:1;">
+        <h2 class="detail-date" id="detailDate">12월 15일 (화)</h2>
+        <span class="acc-arrow" id="detailAccArrow" style="color:var(--muted);font-size:11px;">▼</span>
+      </div>
       <button class="work-btn" id="workToggle">🍓 출근 체크</button>
     </div>
 
-    <div class="saju-box" id="sajuBox"></div>
+    <div class="acc-body" id="detailAccBody">
+      <div class="saju-box" id="sajuBox"></div>
 
-    <div class="shift-row" id="shiftRow" style="display:none">
-      <button class="shift-pill" data-shift="early">🌅 일찍 출근</button>
-      <button class="shift-pill" data-shift="normal">🌙 보통 출근</button>
-      <button class="shift-pill" data-shift="late">🦉 23:30~ 늦게</button>
-    </div>
+      <div class="shift-row" id="shiftRow" style="display:none">
+        <button class="shift-pill" data-shift="early">🌅 일찍 출근</button>
+        <button class="shift-pill" data-shift="normal">🌙 보통 출근</button>
+        <button class="shift-pill" data-shift="late">🦉 23:30~ 늦게</button>
+      </div>
 
-    <button class="acc-btn" id="ledgerAccBtn" type="button">
-      <span>💰 수입 · 지출 · 메모</span>
-      <span class="acc-right">
-        <span id="ledgerAccSummary">0건</span>
-        <span class="acc-arrow">▼</span>
-      </span>
-    </button>
-
-    <div class="acc-body" id="ledgerAccBody">
       <div class="entry-form">
         <div class="type-tabs">
           <button class="type-tab inc active" data-type="income">💰 수입</button>
@@ -721,14 +716,14 @@
       <div class="memo-box">
         <textarea id="dayMemo" placeholder="그날 컨디션, 손님 분위기, 메모를 적어 두세요"></textarea>
       </div>
-    </div>
 
-    <div class="footer-actions">
-      <a class="ask-link" id="askLink" href="prompt:딸기우유 출근 캘린더에 다음 달 추천 출근일도 채워 주세요!">✨ 다음 달 추천일 요청</a>
-      <div class="backup-btns">
-        <button class="mini-btn" id="exportBtn">백업 저장</button>
-        <button class="mini-btn" id="importBtn">복원</button>
-        <input type="file" id="importFile" accept=".json" style="display:none">
+      <div class="footer-actions">
+        <a class="ask-link" id="askLink" href="prompt:딸기우유 출근 캘린더에 다음 달 추천 출근일도 채워 주세요!">✨ 다음 달 추천일 요청</a>
+        <div class="backup-btns">
+          <button class="mini-btn" id="exportBtn">백업 저장</button>
+          <button class="mini-btn" id="importBtn">복원</button>
+          <input type="file" id="importFile" accept=".json" style="display:none">
+        </div>
       </div>
     </div>
   </div>
@@ -1348,32 +1343,26 @@ function renderDetail() {
   renderQuickChips();
   renderEntries(day);
   document.getElementById("dayMemo").value = day.memo || "";
-
-  let dInc = 0, dExp = 0;
-  day.items.forEach(it => {
-    if (it.type === "income") dInc += Number(it.amount || 0);
-    else dExp += Number(it.amount || 0);
-  });
-  const accSum = document.getElementById("ledgerAccSummary");
-  if (accSum) {
-    if (!day.items.length && !day.memo) accSum.textContent = "접힘 · 눌러서 적기";
-    else accSum.textContent = `${day.items.length}건 · ${fmtWon(dInc - dExp)}`;
-  }
 }
 
-(function initLedgerAcc() {
-  const btn = document.getElementById("ledgerAccBtn");
-  const body = document.getElementById("ledgerAccBody");
-  if (!btn || !body) return;
+(function initDetailAcc() {
+  const head = document.getElementById("detailAccHead");
+  const body = document.getElementById("detailAccBody");
+  const arrow = document.getElementById("detailAccArrow");
+  if (!head || !body) return;
   let isOpen = false;
-  try { isOpen = localStorage.getItem("workCalLedgerOpen") === "1"; } catch {}
-  btn.classList.toggle("open", isOpen);
-  body.classList.toggle("open", isOpen);
-  btn.addEventListener("click", () => {
-    isOpen = !isOpen;
-    btn.classList.toggle("open", isOpen);
+  try { isOpen = localStorage.getItem("workCalDetailOpen") === "1"; } catch {}
+  const sync = () => {
     body.classList.toggle("open", isOpen);
-    try { localStorage.setItem("workCalLedgerOpen", isOpen ? "1" : "0"); } catch {}
+    head.style.marginBottom = isOpen ? "10px" : "0";
+    if (arrow) arrow.style.transform = isOpen ? "rotate(180deg)" : "rotate(0deg)";
+  };
+  sync();
+  head.addEventListener("click", (e) => {
+    if (e.target.closest("#workToggle")) return;
+    isOpen = !isOpen;
+    sync();
+    try { localStorage.setItem("workCalDetailOpen", isOpen ? "1" : "0"); } catch {}
   });
 })();
 
