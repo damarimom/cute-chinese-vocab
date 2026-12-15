@@ -532,6 +532,43 @@
   }
   .memo-box textarea:focus { border-color: var(--pink-deep); }
 
+  /* Accordion for ledger */
+  .acc-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 13px;
+    border: 1px solid var(--line);
+    background: var(--card-soft);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-bottom: 8px;
+  }
+  .acc-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .acc-arrow {
+    display: inline-block;
+    transition: transform .18s ease;
+    font-size: 11px;
+  }
+  .acc-btn.open .acc-arrow { transform: rotate(180deg); }
+  .acc-body {
+    display: none;
+    padding-top: 2px;
+  }
+  .acc-body.open { display: block; }
+
   .footer-actions {
     display: flex;
     flex-wrap: wrap;
@@ -656,24 +693,34 @@
       <button class="shift-pill" data-shift="late">🦉 23:30~ 늦게</button>
     </div>
 
-    <div class="entry-form">
-      <div class="type-tabs">
-        <button class="type-tab inc active" data-type="income">💰 수입</button>
-        <button class="type-tab exp" data-type="expense">💸 지출</button>
-      </div>
-      <div class="quick-chips" id="quickLabelChips"></div>
-      <div class="quick-chips" id="quickAmtChips"></div>
-      <div class="input-row">
-        <input class="inp" id="inpLabel" type="text" placeholder="내역 (예: 일당, 택시비)">
-        <input class="inp" id="inpAmount" type="number" inputmode="numeric" placeholder="금액 (원)">
-      </div>
-      <button class="add-btn" id="addEntryBtn">내역 추가하기</button>
-    </div>
+    <button class="acc-btn" id="ledgerAccBtn" type="button">
+      <span>💰 수입 · 지출 · 메모</span>
+      <span class="acc-right">
+        <span id="ledgerAccSummary">0건</span>
+        <span class="acc-arrow">▼</span>
+      </span>
+    </button>
 
-    <div class="entries-list" id="entriesList"></div>
+    <div class="acc-body" id="ledgerAccBody">
+      <div class="entry-form">
+        <div class="type-tabs">
+          <button class="type-tab inc active" data-type="income">💰 수입</button>
+          <button class="type-tab exp" data-type="expense">💸 지출</button>
+        </div>
+        <div class="quick-chips" id="quickLabelChips"></div>
+        <div class="quick-chips" id="quickAmtChips"></div>
+        <div class="input-row">
+          <input class="inp" id="inpLabel" type="text" placeholder="내역 (예: 일당, 택시비)">
+          <input class="inp" id="inpAmount" type="number" inputmode="numeric" placeholder="금액 (원)">
+        </div>
+        <button class="add-btn" id="addEntryBtn">내역 추가하기</button>
+      </div>
 
-    <div class="memo-box">
-      <textarea id="dayMemo" placeholder="그날 컨디션, 손님 분위기, 메모를 적어 두세요"></textarea>
+      <div class="entries-list" id="entriesList"></div>
+
+      <div class="memo-box">
+        <textarea id="dayMemo" placeholder="그날 컨디션, 손님 분위기, 메모를 적어 두세요"></textarea>
+      </div>
     </div>
 
     <div class="footer-actions">
@@ -1301,7 +1348,34 @@ function renderDetail() {
   renderQuickChips();
   renderEntries(day);
   document.getElementById("dayMemo").value = day.memo || "";
+
+  let dInc = 0, dExp = 0;
+  day.items.forEach(it => {
+    if (it.type === "income") dInc += Number(it.amount || 0);
+    else dExp += Number(it.amount || 0);
+  });
+  const accSum = document.getElementById("ledgerAccSummary");
+  if (accSum) {
+    if (!day.items.length && !day.memo) accSum.textContent = "접힘 · 눌러서 적기";
+    else accSum.textContent = `${day.items.length}건 · ${fmtWon(dInc - dExp)}`;
+  }
 }
+
+(function initLedgerAcc() {
+  const btn = document.getElementById("ledgerAccBtn");
+  const body = document.getElementById("ledgerAccBody");
+  if (!btn || !body) return;
+  let isOpen = false;
+  try { isOpen = localStorage.getItem("workCalLedgerOpen") === "1"; } catch {}
+  btn.classList.toggle("open", isOpen);
+  body.classList.toggle("open", isOpen);
+  btn.addEventListener("click", () => {
+    isOpen = !isOpen;
+    btn.classList.toggle("open", isOpen);
+    body.classList.toggle("open", isOpen);
+    try { localStorage.setItem("workCalLedgerOpen", isOpen ? "1" : "0"); } catch {}
+  });
+})();
 
 function renderQuickChips() {
   const labelWrap = document.getElementById("quickLabelChips");
