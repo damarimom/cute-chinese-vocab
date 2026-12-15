@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#fff5f8">
+<title>딸기우유 출근 캘린더</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="출근캘린더">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=1">
+<link rel="icon" type="image/png" sizes="180x180" href="apple-touch-icon.png?v=1">
+<link rel="manifest" href="manifest.webmanifest?v=1">
+<!-- 웹폰트: 아이폰 사파리에서도 제목·숫자 글씨가 의도대로 보이도록 (미니앱 원본에는 넣지 않는다) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
+<style>
+  :root {
+    --bg: #fff5f8;
+    --card: #ffffff;
+    --card-soft: #fff9fb;
+    --ink: #3b2430;
+    --muted: #9b7a89;
+    --line: #f5d8e4;
+    --pink: #ff7aa8;
+    --pink-deep: #e84d85;
+    --pink-soft: #ffe6ef;
+    --gold: #f59e0b;
+    --gold-soft: #fef3c7;
+    --mint: #10b981;
+    --mint-soft: #d1fae5;
+    --lavender: #8b5cf6;
+    --lavender-soft: #ede9fe;
+    --danger: #ef4444;
+    --danger-soft: #fee2e2;
+    --rest-bg: #f8f1f4;
+    --rest-ink: #b89aa8;
+    --shadow: 0 8px 24px rgba(232, 77, 133, 0.08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1217;
+      --card: #281a21;
+      --card-soft: #312029;
+      --ink: #fcebf2;
+      --muted: #b894a5;
+      --line: #492d3b;
+      --pink: #ff85b0;
+      --pink-deep: #ff5c96;
+      --pink-soft: #4a2335;
+      --gold: #fbbf24;
+      --gold-soft: #423015;
+      --mint: #34d399;
+      --mint-soft: #13392c;
+      --lavender: #a78bfa;
+      --lavender-soft: #2e244d;
+      --danger: #f87171;
+      --danger-soft: #471f22;
+      --rest-bg: #22161c;
+      --rest-ink: #7e5d6d;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    line-height: 1.45;
+  }
+  body {
+    padding: 14px 14px calc(28px + env(safe-area-inset-bottom));
+  }
+  .wrap {
+    max-width: 980px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  @media (min-width: 820px) {
+    .wrap {
+      grid-template-columns: 1.15fr 0.85fr;
+      align-items: start;
+    }
+    .header-span { grid-column: 1 / -1; }
+  }
+
+  .card {
+    background: var(--card);
+    border: 1.5px solid var(--line);
+    border-radius: 22px;
+    padding: 16px;
+    box-shadow: var(--shadow);
+  }
+
+  /* Header & Summary */
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .brand-title {
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 20px;
+    color: var(--pink-deep);
+    margin: 0;
+  }
+  .month-nav {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--pink-soft);
+    padding: 4px 8px;
+    border-radius: 999px;
+  }
+  .month-nav button {
+    border: none;
+    background: var(--card);
+    color: var(--pink-deep);
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    font-weight: 700;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+  }
+  .month-label {
+    font-weight: 700;
+    font-size: 14px;
+    min-width: 88px;
+    text-align: center;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  @media (max-width: 520px) {
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  .stat-box {
+    background: var(--card-soft);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 10px 12px;
+  }
+  .stat-label {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+  .stat-val {
+    font-family: 'JetBrains Mono', 'Pretendard', monospace;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .val-net { color: var(--pink-deep); }
+  .val-inc { color: var(--mint); }
+  .val-exp { color: var(--danger); }
+
+  /* Filter & Legend */
+  .filter-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .chips {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .chip {
+    border: 1px solid var(--line);
+    background: var(--card-soft);
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .chip.active {
+    background: var(--pink-deep);
+    border-color: var(--pink-deep);
+    color: #fff;
+  }
+  .legend {
+    display: flex;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--muted);
+    flex-wrap: wrap;
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 3px; }
+
+  /* Calendar Grid */
+  .weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .weekdays .sun { color: var(--danger); }
+  .weekdays .sat { color: var(--lavender); }
+
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 5px;
+  }
+  .cell {
+    min-height: 70px;
+    border: 1.5px solid var(--line);
+    border-radius: 13px;
+    padding: 5px 4px;
+    background: var(--card);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    transition: transform 0.08s ease, border-color 0.12s ease;
+    min-width: 0;
+  }
+  .cell:active { transform: scale(0.97); }
+  .cell.empty {
+    border-color: transparent;
+    background: transparent;
+    cursor: default;
+  }
+  .cell.tier-S {
+    background: linear-gradient(160deg, var(--pink-soft), var(--gold-soft));
+    border-color: var(--pink);
+  }
+  .cell.tier-A {
+    background: var(--pink-soft);
+    border-color: var(--pink);
+  }
+  .cell.tier-B {
+    background: var(--lavender-soft);
+    border-color: #c4b5fd;
+  }
+  .cell.tier-X {
+    background: var(--rest-bg);
+    opacity: 0.72;
+  }
+  .cell.tier-BAN {
+    background: var(--danger-soft);
+    border-color: var(--danger);
+  }
+  .cell.dimmed {
+    opacity: 0.28;
+  }
+  .cell.selected {
+    outline: 2.5px solid var(--pink-deep);
+    outline-offset: 1px;
+  }
+  .cell.today .date-num {
+    background: var(--pink-deep);
+    color: #fff;
+    border-radius: 999px;
+    padding: 0 5px;
+  }
+  .cell-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .date-num.sun { color: var(--danger); }
+  .date-num.sat { color: var(--lavender); }
+  .rec-badge {
+    font-size: 10px;
+    line-height: 1;
+  }
+  .cell-mid {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 2px;
+  }
+  .tag-pill {
+    font-size: 9px;
+    font-weight: 700;
+    border-radius: 6px;
+    padding: 1px 3px;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    background: rgba(255,255,255,0.72);
+    color: var(--pink-deep);
+  }
+  @media (prefers-color-scheme: dark) {
+    .tag-pill { background: rgba(0,0,0,0.35); color: #ffd4e5; }
+  }
+  .cell-bot {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 1px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9.5px;
+    font-weight: 700;
+  }
+  .worked-dot {
+    font-size: 9px;
+    align-self: flex-start;
+  }
+  .amt-pos { color: var(--mint); }
+  .amt-neg { color: var(--danger); }
+
+  /* Day Detail Panel */
+  .detail-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .detail-date {
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 18px;
+    margin: 0;
+  }
+  .work-btn {
+    border: 1.5px solid var(--pink);
+    background: var(--card-soft);
+    color: var(--pink-deep);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .work-btn.on {
+    background: var(--pink-deep);
+    border-color: var(--pink-deep);
+    color: #fff;
+  }
+
+  .saju-box {
+    border-radius: 14px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    font-size: 12.5px;
+    border: 1px solid var(--line);
+    background: var(--card-soft);
+  }
+  .saju-box.tier-S { background: linear-gradient(135deg, var(--pink-soft), var(--gold-soft)); border-color: var(--pink); }
+  .saju-box.tier-A { background: var(--pink-soft); border-color: var(--pink); }
+  .saju-box.tier-B { background: var(--lavender-soft); }
+  .saju-box.tier-X { background: var(--rest-bg); color: var(--muted); }
+  .saju-box.tier-BAN { background: var(--danger-soft); border-color: var(--danger); color: #991b1b; }
+  @media (prefers-color-scheme: dark) {
+    .saju-box.tier-BAN { color: #fecaca; }
+  }
+  .saju-title {
+    font-weight: 700;
+    margin-bottom: 3px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .shift-row {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .shift-pill {
+    border: 1px solid var(--line);
+    background: var(--card-soft);
+    color: var(--muted);
+    border-radius: 10px;
+    padding: 5px 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .shift-pill.active {
+    background: var(--pink-soft);
+    border-color: var(--pink-deep);
+    color: var(--pink-deep);
+  }
+
+  /* Form */
+  .entry-form {
+    background: var(--card-soft);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+  .type-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .type-tab {
+    border: 1.5px solid var(--line);
+    background: var(--card);
+    color: var(--muted);
+    border-radius: 11px;
+    padding: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .type-tab.inc.active {
+    background: var(--mint-soft);
+    border-color: var(--mint);
+    color: #065f46;
+  }
+  .type-tab.exp.active {
+    background: var(--danger-soft);
+    border-color: var(--danger);
+    color: #991b1b;
+  }
+  @media (prefers-color-scheme: dark) {
+    .type-tab.inc.active { color: #a7f3d0; }
+    .type-tab.exp.active { color: #fecaca; }
+  }
+
+  .quick-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-bottom: 8px;
+  }
+  .q-chip {
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--ink);
+    border-radius: 8px;
+    padding: 4px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .input-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .inp {
+    width: 100%;
+    border: 1.5px solid var(--line);
+    background: var(--card);
+    color: var(--ink);
+    border-radius: 11px;
+    padding: 9px 10px;
+    font-size: 13.5px;
+    font-family: inherit;
+    outline: none;
+  }
+  .inp:focus { border-color: var(--pink-deep); }
+  .add-btn {
+    width: 100%;
+    border: none;
+    background: var(--pink-deep);
+    color: #fff;
+    border-radius: 12px;
+    padding: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* Entries list */
+  .entries-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .entry-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    background: var(--card-soft);
+    border: 1px solid var(--line);
+    font-size: 13px;
+  }
+  .entry-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .entry-tag {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 6px;
+  }
+  .entry-tag.inc { background: var(--mint-soft); color: #065f46; }
+  .entry-tag.exp { background: var(--danger-soft); color: #991b1b; }
+  @media (prefers-color-scheme: dark) {
+    .entry-tag.inc { color: #a7f3d0; }
+    .entry-tag.exp { color: #fecaca; }
+  }
+  .entry-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .del-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 16px;
+    cursor: pointer;
+    padding: 0 4px;
+  }
+  .empty-note {
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+    padding: 10px 0;
+  }
+
+  .memo-box textarea {
+    width: 100%;
+    min-height: 54px;
+    resize: vertical;
+    border: 1.5px solid var(--line);
+    background: var(--card-soft);
+    color: var(--ink);
+    border-radius: 12px;
+    padding: 8px 10px;
+    font-size: 12.5px;
+    font-family: inherit;
+    outline: none;
+  }
+  .memo-box textarea:focus { border-color: var(--pink-deep); }
+
+  .footer-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .ask-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--pink-soft);
+    color: var(--pink-deep);
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 8px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--pink);
+  }
+  .backup-btns {
+    display: flex;
+    gap: 6px;
+  }
+  .mini-btn {
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 7px 10px;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(20px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: var(--card);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 8px 14px;
+    border-radius: 999px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    z-index: 99;
+  }
+  .toast.show { opacity: 0.94; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card header-span">
+    <div class="top-bar">
+      <div class="brand">
+        <span style="font-size:22px">🍓</span>
+        <h1 class="brand-title">딸기우유 출근 캘린더</h1>
+      </div>
+      <div class="month-nav">
+        <button id="prevMonth" aria-label="이전 달">‹</button>
+        <span class="month-label" id="monthLabel">2026년 12월</span>
+        <button id="nextMonth" aria-label="다음 달">›</button>
+      </div>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-label">이번 달 순수익</div>
+        <div class="stat-val val-net" id="statNet">0원</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">총 수입</div>
+        <div class="stat-val val-inc" id="statInc">0원</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">총 지출</div>
+        <div class="stat-val val-exp" id="statExp">0원</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">출근 / 추천일</div>
+        <div class="stat-val" id="statDays">0일 / 0일</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="filter-row">
+      <div class="chips" id="filterChips">
+        <button class="chip active" data-filter="all">전체</button>
+        <button class="chip" data-filter="rec">⭐ 추천일만</button>
+        <button class="chip" data-filter="ban">🚫 금지일</button>
+        <button class="chip" data-filter="worked">🍓 출근한 날</button>
+      </div>
+      <div class="legend">
+        <span>⭐ 최강</span>
+        <span>⭕ 좋음</span>
+        <span>🟡 도화</span>
+        <span>💤 쉬기</span>
+        <span>🚫 금지</span>
+      </div>
+    </div>
+    <div class="weekdays">
+      <div class="sun">일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div class="sat">토</div>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+  </div>
+
+  <div class="card">
+    <div class="detail-head">
+      <h2 class="detail-date" id="detailDate">12월 15일 (화)</h2>
+      <button class="work-btn" id="workToggle">🍓 출근 체크</button>
+    </div>
+
+    <div class="saju-box" id="sajuBox"></div>
+
+    <div class="shift-row" id="shiftRow" style="display:none">
+      <button class="shift-pill" data-shift="early">🌅 일찍 출근</button>
+      <button class="shift-pill" data-shift="normal">🌙 보통 출근</button>
+      <button class="shift-pill" data-shift="late">🦉 23:30~ 늦게</button>
+    </div>
+
+    <div class="entry-form">
+      <div class="type-tabs">
+        <button class="type-tab inc active" data-type="income">💰 수입</button>
+        <button class="type-tab exp" data-type="expense">💸 지출</button>
+      </div>
+      <div class="quick-chips" id="quickLabelChips"></div>
+      <div class="quick-chips" id="quickAmtChips"></div>
+      <div class="input-row">
+        <input class="inp" id="inpLabel" type="text" placeholder="내역 (예: 일당, 택시비)">
+        <input class="inp" id="inpAmount" type="number" inputmode="numeric" placeholder="금액 (원)">
+      </div>
+      <button class="add-btn" id="addEntryBtn">내역 추가하기</button>
+    </div>
+
+    <div class="entries-list" id="entriesList"></div>
+
+    <div class="memo-box">
+      <textarea id="dayMemo" placeholder="그날 컨디션, 손님 분위기, 메모를 적어 두세요"></textarea>
+    </div>
+
+    <div class="footer-actions">
+      <a class="ask-link" id="askLink" href="prompt:딸기우유 출근 캘린더에 다음 달 추천 출근일도 채워 주세요!">✨ 다음 달 추천일 요청</a>
+      <div class="backup-btns">
+        <button class="mini-btn" id="exportBtn">백업 저장</button>
+        <button class="mini-btn" id="importBtn">복원</button>
+        <input type="file" id="importFile" accept=".json" style="display:none">
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const DEFAULT_RECS = {
+  // 2026년 12월
+  "2026-12-16": { tier: "S", ganji: "갑자일", tags: ["도화", "금전"], note: "도화(子)+자축합+갑기합! 밤 11시 반 전 일찍 퇴근 추천해요." },
+  "2026-12-17": { tier: "BAN", ganji: "을축일", tags: ["금지"], note: "🚫 사람 고생 주의! 시주(乙丑) 복음+축미충으로 눈치·압박·체력 소모가 커요." },
+  "2026-12-18": { tier: "B", ganji: "병인일", tags: ["주의"], note: "초저녁 인사형·사람 변수! 출근한다면 23:30 이후 정묘일 기운 타기." },
+  "2026-12-19": { tier: "B", ganji: "정묘일", tags: ["도화"], note: "묘(卯) 도화·분위기 좋은 날. 기분 따라 쓰는 지출만 주의." },
+  "2026-12-20": { tier: "X", ganji: "무진일", tags: ["쉬기"], note: "흙(土)·겁재 겹쳐 실속 적은 날. 푹 쉬는 걸 추천!" },
+  "2026-12-21": { tier: "BAN", ganji: "기사일", tags: ["금지"], note: "🚫 사람·구설 주의! 인사형에 비견·화 기운이 겹쳐 감정 소모가 커요." },
+  "2026-12-22": { tier: "B", ganji: "경오일", tags: ["도화"], note: "도화(午)+식신(庚)이나 불 기운 세서 체력 조절 필요." },
+  "2026-12-23": { tier: "X", ganji: "신미일", tags: ["쉬기"], note: "축미충으로 피로 대비 남는 게 적을 수 있어요." },
+  "2026-12-24": { tier: "A", ganji: "임신일", tags: ["금전"], note: "정재(壬)+사신합수! 밤 늦게 들어가 25일 계유일 연타 추천." },
+  "2026-12-25": { tier: "S", ganji: "계유일", tags: ["도화", "금전"], note: "12월 최강! 도화(酉)+사유축 금국+편재(癸) 다 붙는 날." },
+  "2026-12-26": { tier: "BAN", ganji: "갑술일", tags: ["금지"], note: "🚫 사람 스트레스 주의! 진술·축미 기운이 부딪혀 예민하고 피곤해요." },
+  "2026-12-28": { tier: "A", ganji: "병자일", tags: ["도화", "금전"], note: "도화(子)+자축합 현금 흐름! 말·감정만 차분히." },
+  "2026-12-29": { tier: "BAN", ganji: "정축일", tags: ["금지"], note: "🚫 감정·사람 충돌 주의! 정화 예민함에 축미충이 겹쳐 고생하기 쉬워요." },
+  "2026-12-31": { tier: "B", ganji: "기묘일", tags: ["도화"], note: "연말 도화 날. 사람 북적이지만 지출·나눔 주의." },
+
+  // 2027년 1월
+  "2027-01-01": { tier: "X", ganji: "경진일", tags: ["쉬기"], note: "새해 첫날, 흙(土) 기운 강해 쉬면서 컨디션 챙기기." },
+  "2027-01-02": { tier: "A", ganji: "신사일", tags: ["금전"], note: "희신(辛금) 식신으로 손님 응대·연결 무난한 날." },
+  "2027-01-04": { tier: "X", ganji: "계미일", tags: ["쉬기"], note: "일지 미토 겹침·피로 쌓이기 쉬워 쉬는 편이 좋아요." },
+  "2027-01-05": { tier: "A", ganji: "갑신일", tags: ["금전"], note: "갑기합+사신합수! 밤 늦게 들어가 6일 을유일 황금 연타." },
+  "2027-01-06": { tier: "S", ganji: "을유일", tags: ["도화", "금전"], note: "도화(酉)+사유축 금국 완성! 1월 첫째 주 베스트." },
+  "2027-01-07": { tier: "BAN", ganji: "병술일", tags: ["금지"], note: "🚫 절대 금지! 화·토 기신에 형충이 겹쳐 진상·예민한 사람 만나기 쉬워요." },
+  "2027-01-08": { tier: "A", ganji: "정해일", tags: ["금전"], note: "정재(亥)+인해합! 안정적인 수입 흐름이 들어오는 날." },
+  "2027-01-09": { tier: "B", ganji: "무자일", tags: ["도화", "금전"], note: "도화(子)+자축합. 손님은 붙되 경쟁·지출 단속." },
+  "2027-01-10": { tier: "BAN", ganji: "기축일", tags: ["금지"], note: "🚫 사람 트러블 주의! 비견(己)+축미충으로 몫 나뉘고 부딪히기 쉬워요." },
+  "2027-01-12": { tier: "S", ganji: "신묘일", tags: ["도화", "입담"], note: "묘(卯) 도화+희신(辛)+묘미 반합! 매력·입담 1위." },
+  "2027-01-13": { tier: "X", ganji: "임진일", tags: ["쉬기"], note: "물(壬)은 있지만 진토가 무거워 무리 금물." },
+  "2027-01-16": { tier: "BAN", ganji: "을미일", tags: ["금지"], note: "🚫 절대 금지! 편관(乙) 압박+축미충으로 사람 때문에 제일 고생할 수 있는 날." },
+  "2027-01-17": { tier: "A", ganji: "병신일", tags: ["금전"], note: "사신합수+상관(申)! 체력만 아끼면 수입 괜찮아요." },
+  "2027-01-18": { tier: "S", ganji: "정유일", tags: ["도화", "금전"], note: "도화(酉)+사유축 금국! 매력·응대력·수입 좋은 날." },
+  "2027-01-19": { tier: "BAN", ganji: "무술일", tags: ["금지"], note: "🚫 사람·돈 새는 날! 겁재(戊)+술토로 경쟁·감정 소모가 심해요." },
+  "2027-01-20": { tier: "A", ganji: "기해일", tags: ["금전"], note: "정재(亥)+인해합! 밤 늦게 21일 경자일 연타 추천." },
+  "2027-01-21": { tier: "S", ganji: "경자일", tags: ["도화", "금전"], note: "1월 금전+도화 원탑! 경금+자수 편재+자축합." },
+  "2027-01-22": { tier: "X", ganji: "신축일", tags: ["쉬기"], note: "축미충 겹치는 날이라 체력 아끼기." },
+  "2027-01-23": { tier: "A", ganji: "임인일", tags: ["금전"], note: "정재(壬)+정관(寅). 밤 늦게 24일 계묘일 주말 연타!" },
+  "2027-01-24": { tier: "S", ganji: "계묘일", tags: ["도화", "금전"], note: "주말 최고! 도화(卯)+편재(癸)+묘미 반합." },
+  "2027-01-25": { tier: "X", ganji: "갑진일", tags: ["쉬기"], note: "진토 기운이 무거워 쉬는 편이 좋아요." },
+  "2027-01-26": { tier: "BAN", ganji: "을사일", tags: ["금지"], note: "🚫 사람 스트레스 주의! 편관(乙)+인사형으로 윗사람·손님 눈치 볼 일 많아요." },
+  "2027-01-28": { tier: "BAN", ganji: "정미일", tags: ["금지"], note: "🚫 감정 폭발·구설 주의! 불(丁)+미토 겹쳐 사람 말에 상처받기 쉬워요." },
+  "2027-01-29": { tier: "A", ganji: "무신일", tags: ["금전"], note: "사신합수! 밤 늦게 30일 기유일과 주말 연타 가능." },
+  "2027-01-30": { tier: "S", ganji: "기유일", tags: ["도화", "금전"], note: "도화(酉)+사유축 금국으로 월말 손님 모으기 좋은 날." },
+  "2027-01-31": { tier: "X", ganji: "경술일", tags: ["쉬기"], note: "월말 술토 날, 푹 쉬면서 정산하기." }
+};
+
+const QUICK_LABELS = {
+  income: ["일당/수입", "팁", "보너스", "기타 수입"],
+  expense: ["택시비", "식비/야식", "헤어·메이크업", "의상/쇼핑", "기타 지출"]
+};
+const QUICK_AMTS = {
+  income: [50000, 100000, 200000, 500000],
+  expense: [10000, 20000, 30000, 50000]
+};
+const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+
+const now = new Date();
+const todayStr = toDateStr(now.getFullYear(), now.getMonth() + 1, now.getDate());
+let viewYear = now.getFullYear();
+let viewMonth = now.getMonth() + 1;
+let selectedDate = todayStr;
+let currentFilter = "all";
+let entryType = "income";
+
+function toDateStr(y, m, d) {
+  return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+}
+
+function getRec(dateStr) {
+  try {
+    const raw = localStorage.getItem("rec_" + dateStr);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return DEFAULT_RECS[dateStr] || null;
+}
+
+function getDay(dateStr) {
+  try {
+    const raw = localStorage.getItem("day_" + dateStr);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        worked: !!parsed.worked,
+        shift: parsed.shift || "normal",
+        items: Array.isArray(parsed.items) ? parsed.items : [],
+        memo: parsed.memo || ""
+      };
+    }
+  } catch (e) {}
+  return { worked: false, shift: "normal", items: [], memo: "" };
+}
+
+function saveDay(dateStr, data) {
+  localStorage.setItem("day_" + dateStr, JSON.stringify(data));
+}
+
+function fmtWon(n) {
+  return Number(n || 0).toLocaleString("ko-KR") + "원";
+}
+
+function fmtShort(n) {
+  const abs = Math.abs(n);
+  const sign = n < 0 ? "-" : "+";
+  if (abs >= 10000) {
+    const man = Math.round((abs / 10000) * 10) / 10;
+    return sign + man + "만";
+  }
+  return sign + Math.round(abs / 1000) + "천";
+}
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 1800);
+}
+
+function renderAll() {
+  renderCalendar();
+  renderDetail();
+}
+
+function renderCalendar() {
+  document.getElementById("monthLabel").textContent = `${viewYear}년 ${viewMonth}월`;
+  const grid = document.getElementById("calGrid");
+  grid.innerHTML = "";
+
+  const firstDay = new Date(viewYear, viewMonth - 1, 1).getDay();
+  const daysInMonth = new Date(viewYear, viewMonth, 0).getDate();
+
+  let totalInc = 0;
+  let totalExp = 0;
+  let workedCount = 0;
+  let recCount = 0;
+
+  for (let i = 0; i < firstDay; i++) {
+    const empty = document.createElement("div");
+    empty.className = "cell empty";
+    grid.appendChild(empty);
+  }
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const ds = toDateStr(viewYear, viewMonth, d);
+    const dow = (firstDay + d - 1) % 7;
+    const rec = getRec(ds);
+    const day = getDay(ds);
+
+    let dayInc = 0, dayExp = 0;
+    day.items.forEach(it => {
+      if (it.type === "income") dayInc += Number(it.amount || 0);
+      else dayExp += Number(it.amount || 0);
+    });
+    totalInc += dayInc;
+    totalExp += dayExp;
+    if (day.worked) workedCount++;
+    if (rec && (rec.tier === "S" || rec.tier === "A" || rec.tier === "B")) recCount++;
+
+    const cell = document.createElement("div");
+    let cls = "cell";
+    if (rec) cls += " tier-" + rec.tier;
+    if (ds === todayStr) cls += " today";
+    if (ds === selectedDate) cls += " selected";
+
+    if (currentFilter === "rec" && !(rec && (rec.tier === "S" || rec.tier === "A" || rec.tier === "B"))) {
+      cls += " dimmed";
+    } else if (currentFilter === "ban" && !(rec && rec.tier === "BAN")) {
+      cls += " dimmed";
+    } else if (currentFilter === "worked" && !day.worked) {
+      cls += " dimmed";
+    }
+    cell.className = cls;
+
+    const badgeMap = { S: "⭐", A: "⭕", B: "🟡", X: "💤", BAN: "🚫" };
+    const badge = rec ? (badgeMap[rec.tier] || "") : "";
+    const numCls = dow === 0 ? "date-num sun" : (dow === 6 ? "date-num sat" : "date-num");
+
+    let midHtml = "";
+    if (rec && rec.tags && rec.tags.length && rec.tier !== "X") {
+      midHtml = `<div class="tag-pill">${rec.tags.join("·")}</div>`;
+    }
+
+    const net = dayInc - dayExp;
+    let botHtml = "";
+    if (day.worked) botHtml += `<span class="worked-dot">🍓</span>`;
+    if (dayInc > 0 || dayExp > 0) {
+      botHtml += `<span class="${net >= 0 ? "amt-pos" : "amt-neg"}">${fmtShort(net)}</span>`;
+    }
+
+    cell.innerHTML = `
+      <div class="cell-top">
+        <span class="${numCls}">${d}</span>
+        <span class="rec-badge">${badge}</span>
+      </div>
+      <div class="cell-mid">${midHtml}</div>
+      <div class="cell-bot">${botHtml}</div>
+    `;
+    cell.addEventListener("click", () => {
+      selectedDate = ds;
+      renderAll();
+    });
+    grid.appendChild(cell);
+  }
+
+  document.getElementById("statNet").textContent = fmtWon(totalInc - totalExp);
+  document.getElementById("statInc").textContent = fmtWon(totalInc);
+  document.getElementById("statExp").textContent = fmtWon(totalExp);
+  document.getElementById("statDays").textContent = `${workedCount}일 / ${recCount}일`;
+}
+
+function renderDetail() {
+  const [y, m, d] = selectedDate.split("-").map(Number);
+  const dow = new Date(y, m - 1, d).getDay();
+  document.getElementById("detailDate").textContent = `${m}월 ${d}일 (${WEEKDAYS[dow]})`;
+
+  const day = getDay(selectedDate);
+  const rec = getRec(selectedDate);
+
+  const workBtn = document.getElementById("workToggle");
+  workBtn.classList.toggle("on", day.worked);
+  workBtn.textContent = day.worked ? "🍓 출근 완료!" : "🍓 출근 체크";
+
+  const shiftRow = document.getElementById("shiftRow");
+  shiftRow.style.display = day.worked ? "flex" : "none";
+  shiftRow.querySelectorAll(".shift-pill").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.shift === day.shift);
+  });
+
+  const sajuBox = document.getElementById("sajuBox");
+  if (rec) {
+    const titleMap = {
+      S: "⭐ 강력 추천 출근일",
+      A: "⭕ 좋은 출근일",
+      B: "🟡 도화 · 무난한 날",
+      X: "💤 쉬는 걸 추천하는 날",
+      BAN: "🚫 절대 금지 · 사람 고생 주의"
+    };
+    sajuBox.className = "saju-box tier-" + rec.tier;
+    sajuBox.innerHTML = `
+      <div class="saju-title">${titleMap[rec.tier] || "일진 메모"} · <span>${rec.ganji || ""}</span></div>
+      <div>${rec.note || ""}</div>
+    `;
+  } else {
+    sajuBox.className = "saju-box";
+    sajuBox.innerHTML = `
+      <div class="saju-title">📅 보통 날</div>
+      <div>크게 튀는 충이나 도화 없이 무난하게 보내기 좋은 날이에요.</div>
+    `;
+  }
+
+  renderQuickChips();
+  renderEntries(day);
+  document.getElementById("dayMemo").value = day.memo || "";
+}
+
+function renderQuickChips() {
+  const labelWrap = document.getElementById("quickLabelChips");
+  labelWrap.innerHTML = "";
+  QUICK_LABELS[entryType].forEach(lbl => {
+    const b = document.createElement("button");
+    b.className = "q-chip";
+    b.type = "button";
+    b.textContent = lbl;
+    b.onclick = () => { document.getElementById("inpLabel").value = lbl; };
+    labelWrap.appendChild(b);
+  });
+
+  const amtWrap = document.getElementById("quickAmtChips");
+  amtWrap.innerHTML = "";
+  QUICK_AMTS[entryType].forEach(amt => {
+    const b = document.createElement("button");
+    b.className = "q-chip";
+    b.type = "button";
+    b.textContent = `+${amt / 10000}만`;
+    b.onclick = () => {
+      const inp = document.getElementById("inpAmount");
+      inp.value = (Number(inp.value || 0) + amt);
+    };
+    amtWrap.appendChild(b);
+  });
+}
+
+function renderEntries(day) {
+  const list = document.getElementById("entriesList");
+  list.innerHTML = "";
+  if (!day.items.length) {
+    list.innerHTML = `<div class="empty-note">아직 기록된 수입·지출이 없어요</div>`;
+    return;
+  }
+  day.items.forEach((it, idx) => {
+    const row = document.createElement("div");
+    row.className = "entry-item";
+    const isInc = it.type === "income";
+    row.innerHTML = `
+      <div class="entry-left">
+        <span class="entry-tag ${isInc ? "inc" : "exp"}">${isInc ? "수입" : "지출"}</span>
+        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(it.label)}</span>
+      </div>
+      <div class="entry-right">
+        <span style="color:${isInc ? "var(--mint)" : "var(--danger)"}">${isInc ? "+" : "-"}${fmtWon(it.amount)}</span>
+        <button class="del-btn" aria-label="삭제">×</button>
+      </div>
+    `;
+    row.querySelector(".del-btn").onclick = () => {
+      const latest = getDay(selectedDate);
+      latest.items.splice(idx, 1);
+      saveDay(selectedDate, latest);
+      renderAll();
+    };
+    list.appendChild(row);
+  });
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+}
+
+// Event Listeners
+document.getElementById("prevMonth").onclick = () => {
+  viewMonth--;
+  if (viewMonth < 1) { viewMonth = 12; viewYear--; }
+  selectedDate = toDateStr(viewYear, viewMonth, 1);
+  renderAll();
+};
+document.getElementById("nextMonth").onclick = () => {
+  viewMonth++;
+  if (viewMonth > 12) { viewMonth = 1; viewYear++; }
+  selectedDate = toDateStr(viewYear, viewMonth, 1);
+  renderAll();
+};
+
+document.getElementById("filterChips").addEventListener("click", e => {
+  const btn = e.target.closest(".chip");
+  if (!btn) return;
+  currentFilter = btn.dataset.filter;
+  document.querySelectorAll("#filterChips .chip").forEach(c => c.classList.remove("active"));
+  btn.classList.add("active");
+  renderCalendar();
+});
+
+document.getElementById("workToggle").onclick = () => {
+  const day = getDay(selectedDate);
+  day.worked = !day.worked;
+  saveDay(selectedDate, day);
+  renderAll();
+  showToast(day.worked ? "출근 도장 꾹! 🍓" : "출근 체크 해제했어요");
+};
+
+document.getElementById("shiftRow").addEventListener("click", e => {
+  const btn = e.target.closest(".shift-pill");
+  if (!btn) return;
+  const day = getDay(selectedDate);
+  day.shift = btn.dataset.shift;
+  saveDay(selectedDate, day);
+  renderDetail();
+});
+
+document.querySelectorAll(".type-tab").forEach(tab => {
+  tab.onclick = () => {
+    entryType = tab.dataset.type;
+    document.querySelectorAll(".type-tab").forEach(t => t.classList.remove("active"));
+    tab.classList.add("active");
+    renderQuickChips();
+  };
+});
+
+document.getElementById("addEntryBtn").onclick = () => {
+  const label = document.getElementById("inpLabel").value.trim() || (entryType === "income" ? "수입" : "지출");
+  const amount = Number(document.getElementById("inpAmount").value);
+  if (!amount || amount <= 0) {
+    showToast("금액을 입력해 주세요!");
+    return;
+  }
+  const day = getDay(selectedDate);
+  day.items.push({ id: Date.now().toString(36), type: entryType, label, amount });
+  saveDay(selectedDate, day);
+  document.getElementById("inpLabel").value = "";
+  document.getElementById("inpAmount").value = "";
+  renderAll();
+  showToast("기록했어요!");
+};
+
+document.getElementById("dayMemo").addEventListener("input", e => {
+  const day = getDay(selectedDate);
+  day.memo = e.target.value;
+  saveDay(selectedDate, day);
+});
+
+document.getElementById("exportBtn").onclick = () => {
+  const dump = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && (k.startsWith("day_") || k.startsWith("rec_"))) {
+      dump[k] = localStorage.getItem(k);
+    }
+  }
+  const blob = new Blob([JSON.stringify(dump, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `출근캘린더_백업_${todayStr}.json`;
+  a.click();
+  showToast("백업 파일을 저장했어요!");
+};
+
+document.getElementById("importBtn").onclick = () => {
+  document.getElementById("importFile").click();
+};
+document.getElementById("importFile").onchange = e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      Object.keys(data).forEach(k => {
+        if (k.startsWith("day_") || k.startsWith("rec_")) {
+          localStorage.setItem(k, data[k]);
+        }
+      });
+      renderAll();
+      showToast("복원 완료!");
+    } catch (err) {
+      showToast("백업 파일을 읽지 못했어요");
+    }
+  };
+  reader.readAsText(file);
+};
+
+renderAll();
+
+// 웹판에서는 prompt: 주소를 열 수 없어 안내 토스트로 대신한다
+document.getElementById("askLink").addEventListener("click", e => {
+  if (!/^prompt:/.test(e.currentTarget.getAttribute("href") || "")) return;
+  e.preventDefault();
+  showToast("삐클에게 '다음 달 추천 출근일 채워 줘'라고 말해 주세요!");
+});
+</script>
+</body>
+</html>
