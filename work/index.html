@@ -911,9 +911,8 @@ function renderCalendar() {
     const numCls = dow === 0 ? "date-num sun" : (dow === 6 ? "date-num sat" : "date-num");
 
     let midHtml = "";
-    if (rec && rec.tier !== "X") {
-      const labelTxt = rec.tier === "BAN" ? "금지" : "출근";
-      midHtml = `<div class="tag-pill">${labelTxt}</div>`;
+    if (rec && (rec.tier === "S" || rec.tier === "A" || rec.tier === "B")) {
+      midHtml = `<div class="tag-pill">출근</div>`;
     }
 
     const net = dayInc - dayExp;
