@@ -916,7 +916,9 @@ function renderCalendar() {
 
     let midHtml = "";
     if (rec && rec.tags && rec.tags.length && rec.tier !== "X") {
-      midHtml = `<div class="tag-pill">${rec.tags.join("·")}</div>`;
+      const isMust = rec.tags.includes("도화") && rec.tags.includes("금전") && (rec.tier === "S" || rec.tier === "A");
+      const labelTxt = isMust ? "꼭 출근!" : rec.tags.join("·");
+      midHtml = `<div class="tag-pill">${labelTxt}</div>`;
     }
 
     const net = dayInc - dayExp;
@@ -967,9 +969,10 @@ function renderDetail() {
 
   const sajuBox = document.getElementById("sajuBox");
   if (rec) {
+    const isMust = rec.tags && rec.tags.includes("도화") && rec.tags.includes("금전") && (rec.tier === "S" || rec.tier === "A");
     const titleMap = {
-      S: "⭐ 강력 추천 출근일",
-      A: "⭕ 좋은 출근일",
+      S: isMust ? "⭐ 꼭 출근! (도화+금전)" : "⭐ 강력 추천 출근일",
+      A: isMust ? "⭕ 꼭 출근! (도화+금전)" : "⭕ 좋은 출근일",
       B: "🟡 도화 · 무난한 날",
       X: "💤 쉬는 걸 추천하는 날",
       BAN: "🚫 절대 금지 · 사람 고생 주의"
